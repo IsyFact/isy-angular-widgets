@@ -1,51 +1,38 @@
-// To style PrimeNG widgets within a composition, we were unable to use own classes. A SASS interface is currently
-// not available. For a quick fix, the deprecated ng-deep is used; SASS variables should be used later.
+:host {
+  display: flex;
+  flex-direction: column;
+}
 
-::ng-deep {
-  // Common styles of all select buttons
-  p-selectbutton .p-ripple.p-element.p-button {
-    background-color: transparent;
-    color: var(--p-text-color);
-    cursor: pointer;
+.filter-option {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -1px 0 0 -1px;
+  border: 1px solid var(--kern-color-layout-border-contextual, #6e7597);
+  background: var(--kern-color-layout-background-default-contextual, #fff);
+  color: var(--kern-color-layout-text-default-contextual, #000);
+  cursor: pointer;
+}
 
-    &:hover {
-      background-color: var(--p-highlight-bg);
-    }
+.filter-option[aria-checked='true'],
+.all-selectbutton[aria-pressed='true'] {
+  background: var(--kern-color-action-default-contextual, #2044aa);
+  color: var(--kern-color-action-on-default-contextual, #fff);
+}
 
-    &.p-highlight {
-      background-color: var(--p-primary-color);
-      color: var(--p-primary-color-text);
-    }
+.all-selectbutton[aria-pressed='true'] .kern-label {
+  color: inherit;
+}
 
-    &.p-highlight:hover {
-      background-color: var(--p-highlight-bg);
-      color: var(--p-text-color);
-    }
-  }
+.filter-option:hover:not(:disabled) {
+  background: var(--kern-color-action-state-indicator-tint-hover-opacity, #e9ecef);
+}
 
-  .all-selectbutton {
-    width: 100%;
-    font-weight: 600;
-    text-align: start;
-    height: 50px;
-    border: none;
-    box-shadow: none !important;
-    display: flex;
-    justify-content: flex-start;
+.filter-option[aria-checked='true']:hover:not(:disabled) {
+  background: var(--kern-color-action-state-indicator-shade-hover, #2044aa);
+}
 
-    &:not(.p-togglebutton-checked) {
-      background-color: var(--isyfact-surface-ground);
-      color: var(--p-text-color);
-    }
-
-    span {
-      padding: var(--isyfact-space-xs);
-      justify-content: flex-start;
-    }
-  }
-
-  isy-multi-select-button {
-    display: flex;
-    flex-direction: column;
-  }
+.filter-option:focus-visible,
+.input-char-filter-header:focus-visible {
+  outline: 4px solid var(--kern-color-action-focus-default-contextual, #454b6b);
+  outline-offset: -4px;
 }

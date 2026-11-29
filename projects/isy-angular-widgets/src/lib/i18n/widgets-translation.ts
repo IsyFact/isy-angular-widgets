@@ -2,11 +2,26 @@
  * Represents a set of translated strings used in a component or application.
  */
 export interface WidgetsTranslation {
+  incompleteDate?: {
+    label?: string;
+    day?: string;
+    month?: string;
+    year?: string;
+  };
   wizard?: {
     back?: string;
     next?: string;
     save?: string;
     close?: string;
+    progress?: string;
+    navigation?: string;
+    aria?: {
+      close?: string;
+      disabledStep?: string;
+    };
+    toast?: {
+      stepChanged?: string;
+    };
   };
   inputChar?: {
     title?: string;

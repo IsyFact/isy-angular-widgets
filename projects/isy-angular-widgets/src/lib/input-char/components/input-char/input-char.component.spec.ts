@@ -85,6 +85,8 @@ describe('Unit Tests: InputCharComponent', () => {
       const button = spectator.query('.input-char-button') as HTMLButtonElement;
 
       expect(button).toBeTruthy();
+      expect(button.querySelector('kern-icon .kern-icon--language')).toHaveAttribute('aria-hidden', 'true');
+      expect(component.openDialogButton.nativeElement).toBe(button);
     });
 
     it('should set the translated aria-label on the input char button', () => {
@@ -115,7 +117,7 @@ describe('Unit Tests: InputCharComponent', () => {
     });
 
     it('should not have outlined style by default for the input char button', () => {
-      const button = spectator.query('.input-char-button.p-button-outlined') as HTMLButtonElement;
+      const button = spectator.query('.input-char-button.kern-btn--secondary') as HTMLButtonElement;
 
       expect(button).toBeFalsy();
     });
@@ -224,7 +226,7 @@ describe('Unit Tests: InputCharComponent', () => {
       const button = spectator.query('.input-char-button') as HTMLButtonElement;
 
       expect(button).toBeTruthy();
-      expect(button).toHaveClass('p-button-outlined');
+      expect(button).toHaveClass('kern-btn--secondary');
     });
 
     it('should not have outlined style when outlinedInputCharButton is false', () => {
@@ -239,7 +241,7 @@ describe('Unit Tests: InputCharComponent', () => {
       const button = spectator.query('.input-char-button') as HTMLButtonElement;
 
       expect(button).toBeTruthy();
-      expect(button).not.toHaveClass('p-button-outlined');
+      expect(button).not.toHaveClass('kern-btn--secondary');
     });
   });
 

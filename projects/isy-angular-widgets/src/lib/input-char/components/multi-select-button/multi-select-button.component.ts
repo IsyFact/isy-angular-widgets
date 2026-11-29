@@ -8,11 +8,9 @@ import {
   ChangeDetectionStrategy,
   inject
 } from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {ControlValueAccessor, FormsModule} from '@angular/forms';
+import {ControlValueAccessor} from '@angular/forms';
+import {KernLabel, KernTitle} from '@kern-ux-annex/kern-angular-kit';
 import {InputCharData, InputCharSelection, InputCharSelectionGroup, InputCharSelectionValue} from '../../model/model';
-import {SelectButtonModule} from 'primeng/selectbutton';
-import {AccordionModule} from 'primeng/accordion';
 import {WidgetsConfigService} from '../../../i18n/widgets-config.service';
 
 @Component({
@@ -20,8 +18,8 @@ import {WidgetsConfigService} from '../../../i18n/widgets-config.service';
   selector: 'isy-multi-select-button',
   templateUrl: './multi-select-button.component.html',
   styleUrls: ['./multi-select-button.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, AccordionModule, SelectButtonModule]
+  imports: [KernLabel, KernTitle],
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class MultiSelectButtonComponent implements OnChanges, ControlValueAccessor {
   private readonly configService = inject(WidgetsConfigService);
@@ -118,6 +116,20 @@ export class MultiSelectButtonComponent implements OnChanges, ControlValueAccess
 
     this.writeValue(group && selectedValue !== undefined ? {group, value: selectedValue} : undefined);
     this.valueChange.emit(this.value);
+  }
+
+  selectValue(group: InputCharSelectionGroup, value: InputCharSelectionValue): void {
+    if (this.value?.group === group && this.value.value === value) {
+      this.triggerUpdate(undefined);
+      return;
+    }
+    this.models = {...this.models, [group]: value};
+    this.triggerUpdate(group);
+  }
+
+  toggleGroup(group: InputCharSelectionGroup, event: Event): void {
+    event.preventDefault();
+    this.activeIndex = this.activeIndex === group ? [] : group;
   }
 
   /**

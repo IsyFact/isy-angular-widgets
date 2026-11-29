@@ -1,21 +1,14 @@
-<div class="isy-hauptfenster flex flex-col min-h-screen" [class.isy-hauptfenster-responsive]="responsive">
+<div class="isy-hauptfenster kern-flex kern-flex-col" [class.isy-hauptfenster-responsive]="responsive">
   <isy-skip-links class="isy-print-hide" [links]="links"></isy-skip-links>
 
   @if (unsupportedBrowserMessage) {
-    <p-message
-      severity="warn"
-      icon="pi pi-exclamation-triangle"
-      styleClass="isy-hauptfenster-browser-warning dont-print"
-      role="alert"
-      aria-live="assertive"
-      aria-atomic="true"
-    >
-      <span>{{ unsupportedBrowserMessage }}</span>
-    </p-message>
+    <div class="isy-hauptfenster-browser-warning dont-print">
+      <kern-alert variant="warning" [title]="unsupportedBrowserMessage" />
+    </div>
   }
 
-  <header class="isy-print-hide grid grid-cols-12 gap-4 px-2 pb-2">
-    <div class="col-span-6 isy-hauptfenster-anbieterlogo-bereich dont-print">
+  <header class="isy-hauptfenster-header isy-print-hide kern-grid kern-gap-md kern-px-sm kern-pb-sm">
+    <div class="isy-hauptfenster-anbieterlogo-bereich dont-print kern-col-6">
       @if (logoAnbieterAwl) {
         <a href="/">
           <img
@@ -29,8 +22,8 @@
       }
     </div>
 
-    <div class="col-span-6 flex flex-col items-end isy-hauptfenster-nutzerbereich dont-print">
-      <div class="flex justify-end">
+    <div class="isy-hauptfenster-nutzerbereich dont-print kern-col-6 kern-flex kern-flex-col kern-align-items-end">
+      <div class="isy-hauptfenster-nutzerlogo kern-flex kern-justify-content-end">
         @if (logoAwl) {
           <img
             [alt]="configService.getTranslation('hauptfenster.altLogoAwl')"
@@ -42,35 +35,149 @@
         }
       </div>
 
-      <div class="flex justify-end gap-2">
+      <div class="isy-hauptfenster-nutzeraktionen kern-flex kern-justify-content-end kern-gap-sm">
         @if (userInfo) {
-          <div class="flex items-center gap-1">
-            <em class="pi pi-user"></em>
+          <div class="isy-hauptfenster-nutzerinfo kern-flex kern-align-items-center kern-gap-xs">
+            <kern-icon name="account-circle" />
             {{ userInfo.displayName }}
           </div>
         }
 
-        <p-button
+        <button
+          type="button"
           id="isy-hauptfenster-logout-button"
-          (onClick)="logoutEvent.emit(userInfo)"
-          [outlined]="outlinedLogoutButton"
+          class="kern-btn"
+          [class.kern-btn--secondary]="outlinedLogoutButton"
+          [class.kern-btn--primary]="!outlinedLogoutButton"
+          (click)="logoutEvent.emit(userInfo)"
         >
-          {{ configService.getTranslation('hauptfenster.logout') }}
-        </p-button>
+          <span kernLabel>{{ configService.getTranslation('hauptfenster.logout') }}</span>
+        </button>
       </div>
     </div>
   </header>
 
-  <nav class="isy-print-hide" [attr.aria-label]="configService.getTranslation('hauptfenster.aria.mainNavigation')">
-    <p-megaMenu [model]="items" class="dont-print">
-      <ng-template pTemplate="end">
-        <ng-content select="[Hauptnavigation-Tools]"></ng-content>
-      </ng-template>
-    </p-megaMenu>
+  <nav
+    class="isy-hauptnavigation isy-print-hide dont-print kern-flex kern-align-items-center kern-flex-wrap kern-justify-content-between kern-gap-sm"
+    [attr.aria-label]="configService.getTranslation('hauptfenster.aria.mainNavigation')"
+    (focusout)="onNavigationFocusOut($event)"
+  >
+    <ul
+      class="isy-hauptnavigation-items kern-flex kern-align-items-center kern-flex-wrap kern-gap-sm kern-m-none kern-p-none"
+    >
+      @for (item of items; track $index; let itemIndex = $index) {
+        @if (item.visible !== false) {
+          <li class="isy-hauptnavigation-item">
+            @if (item.items; as groups) {
+              <button
+                #navigationTrigger
+                type="button"
+                class="kern-btn kern-btn--tertiary kern-flex kern-align-items-center kern-justify-content-start kern-gap-sm"
+                [disabled]="item.disabled"
+                [attr.title]="item.title"
+                [attr.aria-expanded]="openNavigationIndex === itemIndex"
+                (click)="toggleNavigation(item, itemIndex, $event)"
+                (keydown.escape)="closeNavigation($event, navigationTrigger)"
+              >
+                <span kernLabel>{{ item.label }}</span>
+                <span class="kern-icon kern-icon--arrow-down" aria-hidden="true"></span>
+              </button>
+              @if (openNavigationIndex === itemIndex) {
+                <div
+                  class="isy-hauptnavigation-panel kern-grid kern-grid-cols-1 kern-gap-md kern-overflow-auto"
+                  (keydown.escape)="closeNavigation($event, navigationTrigger)"
+                >
+                  @for (group of groups; track $index) {
+                    @if (group.visible !== false) {
+                      <section class="isy-hauptnavigation-group">
+                        <p kernTitle>{{ group.label }}</p>
+                        <ul class="isy-hauptnavigation-group-items kern-flex kern-flex-col kern-m-none kern-p-none">
+                          @for (entry of group.items; track $index) {
+                            @if (entry.visible !== false) {
+                              <li>
+                                <ng-container
+                                  *ngTemplateOutlet="
+                                    navigationLink;
+                                    context: {$implicit: entry, trigger: navigationTrigger}
+                                  "
+                                ></ng-container>
+                              </li>
+                            }
+                          }
+                        </ul>
+                      </section>
+                    }
+                  }
+                </div>
+              }
+            } @else {
+              <ng-container *ngTemplateOutlet="navigationLink; context: {$implicit: item}"></ng-container>
+            }
+          </li>
+        }
+      }
+    </ul>
+    <div class="isy-hauptnavigation-tools kern-ml-auto">
+      <ng-content select="[Hauptnavigation-Tools]"></ng-content>
+    </div>
   </nav>
 
+  <ng-template #navigationLink let-item let-trigger="trigger">
+    @if (item.disabled) {
+      <button
+        type="button"
+        class="isy-hauptnavigation-link kern-btn kern-btn--tertiary kern-flex kern-align-items-center kern-justify-content-start kern-gap-sm"
+        disabled
+        [attr.title]="item.title"
+      >
+        <span kernLabel>{{ item.label }}</span>
+      </button>
+    } @else if (item.routerLink != null) {
+      <a
+        class="isy-hauptnavigation-link kern-link kern-flex kern-align-items-center kern-justify-content-start kern-gap-sm"
+        [routerLink]="item.routerLink"
+        [queryParams]="item.queryParams"
+        [queryParamsHandling]="item.queryParamsHandling"
+        [fragment]="item.fragment"
+        [preserveFragment]="item.preserveFragment"
+        [skipLocationChange]="item.skipLocationChange"
+        [replaceUrl]="item.replaceUrl"
+        [state]="item.state"
+        [attr.target]="item.target"
+        [attr.title]="item.title"
+        (click)="activateNavigationItem(item, $event)"
+        >{{ item.label }}</a
+      >
+    } @else if (item.url) {
+      <a
+        class="isy-hauptnavigation-link kern-link kern-flex kern-align-items-center kern-justify-content-start kern-gap-sm"
+        [href]="item.url"
+        [attr.target]="item.target"
+        [attr.title]="item.title"
+        (click)="activateNavigationItem(item, $event)"
+        >{{ item.label }}</a
+      >
+    } @else if (item.command) {
+      <button
+        type="button"
+        class="isy-hauptnavigation-link kern-btn kern-btn--tertiary kern-flex kern-align-items-center kern-justify-content-start kern-gap-sm"
+        [attr.title]="item.title"
+        (click)="activateNavigationItem(item, $event, trigger)"
+      >
+        <span kernLabel>{{ item.label }}</span>
+      </button>
+    } @else {
+      <span
+        kernBody
+        class="isy-hauptnavigation-link kern-flex kern-align-items-center kern-justify-content-start kern-gap-sm"
+        [attr.title]="item.title"
+        >{{ item.label }}</span
+      >
+    }
+  </ng-template>
+
   <div
-    class="isy-hauptfenster-titelzeile isy-print-hide p-2"
+    class="isy-hauptfenster-titelzeile isy-print-hide kern-p-sm"
     [style]="'background-color:' + applicationGroupColor + ';'"
   >
     @if (title) {
@@ -82,7 +189,7 @@
 
   <ng-content select="[Seitentoolbar]"></ng-content>
 
-  <div class="isy-hauptfenster-inhaltsbereich flex grow gap-4">
+  <div class="isy-hauptfenster-inhaltsbereich kern-flex kern-flex-grow kern-gap-md">
     @if (showLinksnavigation) {
       <aside
         [attr.aria-label]="
@@ -90,44 +197,47 @@
             ? configService.getTranslation('hauptfenster.aria.leftNavigationCollapsed')
             : configService.getTranslation('hauptfenster.aria.leftNavigation')
         "
-        class="isy-hauptfenster-linksnavigation dont-print flex flex-col gap-1"
+        class="isy-hauptfenster-linksnavigation dont-print kern-flex kern-flex-col kern-gap-xs"
         [style.width]="collapsedLinksnavigation ? null : linksNavigationWidth"
       >
         <div
-          class="sidebar-nav-header flex items-center gap-4"
-          [id]="collapsedLinksnavigation ? 'collapsed-links-navigation' : null"
+          #linksNavigationHeader
+          class="sidebar-nav-header kern-flex kern-align-items-center kern-gap-md"
+          [attr.id]="collapsedLinksnavigation ? 'collapsed-links-navigation' : null"
         >
           @if (!collapsedLinksnavigation && allowSidebarCollapse) {
-            <div class="pl-4">
-              <span class="font-bold">{{ linksNavigationTitle }}</span>
+            <div class="sidebar-nav-title kern-pl-md">
+              <span>{{ linksNavigationTitle }}</span>
             </div>
           }
 
           @if (allowSidebarCollapse) {
-            <div class="ml-auto flex justify-end">
-              <p-button
-                styleClass="p-button-text"
-                [icon]="collapsedLinksnavigation ? 'pi pi-chevron-right' : 'pi pi-chevron-left'"
-                [ariaLabel]="
+            <div class="sidebar-nav-toggle kern-ml-auto kern-flex kern-justify-content-end">
+              <button
+                type="button"
+                class="kern-btn kern-btn--tertiary"
+                [attr.aria-label]="
                   collapsedLinksnavigation
                     ? configService.getTranslation('hauptfenster.aria.expandLinksnavigation')
                     : configService.getTranslation('hauptfenster.aria.collapseLinksnavigation')
                 "
-                [attr.aria-controls]="'open-links-navigation'"
+                aria-controls="open-links-navigation"
                 [attr.aria-expanded]="!collapsedLinksnavigation"
-                (onClick)="collapsedLinksnavigation ? expandSidebar() : collapseSidebar()"
-              />
+                (click)="collapsedLinksnavigation ? expandSidebar() : collapseSidebar()"
+              >
+                <kern-icon [name]="collapsedLinksnavigation ? 'chevron-right' : 'chevron-left'" />
+              </button>
             </div>
           }
         </div>
 
-        <div [hidden]="collapsedLinksnavigation" id="open-links-navigation">
+        <div #openLinksNavigation [hidden]="collapsedLinksnavigation" id="open-links-navigation">
           <ng-content select="[Linksnavigation]"></ng-content>
         </div>
       </aside>
     }
 
-    <main class="flex-1 min-w-0 mt-4">
+    <main class="kern-flex-1 kern-min-w-0 kern-mt-md">
       <ng-content></ng-content>
     </main>
 
@@ -138,30 +248,33 @@
             ? configService.getTranslation('hauptfenster.aria.informationAreaCollapsed')
             : configService.getTranslation('hauptfenster.aria.informationArea')
         "
-        class="isy-hauptfenster-informationsbereich dont-print flex flex-col gap-1"
+        class="isy-hauptfenster-informationsbereich dont-print kern-flex kern-flex-col kern-gap-xs"
         [style.width]="collapsedInformationsbereich ? null : informationsbereichWidth"
       >
         @if (allowSidebarCollapse) {
           <div
-            class="sidebar-info-header flex justify-start"
-            [id]="collapsedInformationsbereich ? 'collapsed-informationsbereich' : null"
+            #informationsbereichHeader
+            class="sidebar-info-header kern-flex kern-justify-content-start"
+            [attr.id]="collapsedInformationsbereich ? 'collapsed-informationsbereich' : null"
           >
-            <p-button
-              styleClass="p-button-text"
-              [icon]="collapsedInformationsbereich ? 'pi pi-chevron-left' : 'pi pi-chevron-right'"
-              [ariaLabel]="
+            <button
+              type="button"
+              class="kern-btn kern-btn--tertiary"
+              [attr.aria-label]="
                 collapsedInformationsbereich
                   ? configService.getTranslation('hauptfenster.aria.expandInformationsbereich')
                   : configService.getTranslation('hauptfenster.aria.collapseInformationsbereich')
               "
-              [attr.aria-controls]="'open-informationsbereich'"
+              aria-controls="open-informationsbereich"
               [attr.aria-expanded]="!collapsedInformationsbereich"
-              (onClick)="collapsedInformationsbereich ? expandInformationsbereich() : collapseInformationsbereich()"
-            />
+              (click)="collapsedInformationsbereich ? expandInformationsbereich() : collapseInformationsbereich()"
+            >
+              <kern-icon [name]="collapsedInformationsbereich ? 'chevron-left' : 'chevron-right'" />
+            </button>
           </div>
         }
 
-        <div [hidden]="collapsedInformationsbereich" id="open-informationsbereich">
+        <div #openInformationsbereich [hidden]="collapsedInformationsbereich" id="open-informationsbereich">
           <ng-content select="[Informationsbereich]"></ng-content>
         </div>
       </aside>

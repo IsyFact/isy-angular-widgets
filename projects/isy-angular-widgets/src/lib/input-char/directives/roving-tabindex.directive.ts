@@ -1,6 +1,6 @@
 import {AfterViewInit, Directive, ElementRef, HostListener, inject, input, OnDestroy, output} from '@angular/core';
 
-const DEFAULT_ITEM_SELECTOR = 'p-togglebutton, p-accordion-header, [role="button"], [role="radio"]';
+const DEFAULT_ITEM_SELECTOR = '.input-char-filter-header, [role="button"], [role="radio"]';
 const NOT_FOUND = -1;
 const STEP_PREVIOUS = -1;
 const STEP_NEXT = 1;
@@ -61,13 +61,9 @@ interface GridPosition {
  *
  * Exactly one matched item is tabbable (`tabindex="0"`), all others are `tabindex="-1"`,
  * so the whole panel is entered with a single Tab. The directive owns the arrow-key
- * navigation itself instead of relying on the embedded widgets: PrimeNG's `p-selectButton`
- * navigates with Tab (not arrows) and the accordion ships its own conflicting `keydown`
- * handler. To reliably override those, the keyboard handler runs in the capture phase and
- * stops propagation for the keys it handles.
+ * navigation itself and handles keys in the capture phase.
  *
- * Activation (`Enter`/`Space`) is delegated to a synthetic `click()` so it keeps working
- * even where PrimeNG's own key activation is broken in this version.
+ * Activation (`Enter`/`Space`) is delegated to a synthetic `click()`.
  *
  * When {@link navigation} is `'grid'`, arrow keys navigate geometrically (measured bounding
  * rects), so ArrowDown/ArrowUp move to the item visually below/above the current one,
@@ -133,7 +129,12 @@ export class RovingTabindexDirective implements AfterViewInit, OnDestroy {
     queueMicrotask(() => this.refresh());
 
     this.observer = new MutationObserver(() => this.refresh());
-    this.observer.observe(this.host.nativeElement, {childList: true, subtree: true});
+    this.observer.observe(this.host.nativeElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'disabled']
+    });
   }
 
   /**
@@ -165,7 +166,10 @@ export class RovingTabindexDirective implements AfterViewInit, OnDestroy {
   private get items(): HTMLElement[] {
     const elements = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>(this.itemSelector()));
 
-    return elements.filter((element) => !element.hasAttribute('disabled') && element.dataset.pDisabled !== 'true');
+    return elements.filter(
+      (element) =>
+        !element.hasAttribute('disabled') && element.dataset.pDisabled !== 'true' && !element.closest('[hidden]')
+    );
   }
 
   /**

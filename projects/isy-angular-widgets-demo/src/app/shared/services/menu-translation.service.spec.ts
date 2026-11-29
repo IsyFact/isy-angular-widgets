@@ -1,6 +1,7 @@
 import {createServiceFactory, SpectatorService} from '@ngneat/spectator/vitest';
 import {MenuTranslationService} from './menu-translation.service';
-import {MegaMenuItem, MenuItem} from 'primeng/api';
+import {MenuItem} from 'primeng/api';
+import {HauptnavigationItem} from '@isy-angular-widgets/hauptfenster/public-api';
 
 import {provideTranslateService, TranslateLoader, TranslateNoOpLoader, TranslateService} from '@ngx-translate/core';
 
@@ -54,23 +55,23 @@ describe('Unit Tests: MenuTranslationService', () => {
     expect(sub?.title).toBe('Submenu title');
   });
 
-  it('should translate MegaMenuItems labels and titles', async () => {
-    const items: MegaMenuItem[] = [{label: 'menu.label', title: 'menu.title'}];
-    const translated = await spectator.service.translateMegaMenuItems(items);
+  it('should translate navigation labels and titles', async () => {
+    const items: HauptnavigationItem[] = [{label: 'menu.label', title: 'menu.title'}];
+    const translated = await spectator.service.translateHauptnavigationItems(items);
     expect(translated[0].label).toBe('Menu label');
     expect(translated[0].title).toBe('Menu title');
   });
 
-  it('should translate MegaMenu submenu items labels', async () => {
-    const items: MegaMenuItem[] = [
+  it('should translate navigation group and item labels', async () => {
+    const items: HauptnavigationItem[] = [
       {
         label: 'menu.label',
         title: 'menu.title',
-        items: [[{label: 'menu.header', items: [{label: 'submenu.label', title: 'submenu.title'}]}]]
+        items: [{label: 'menu.header', items: [{label: 'submenu.label', title: 'submenu.title'}]}]
       }
     ];
-    const translated = await spectator.service.translateMegaMenuItems(items);
-    const sub = translated[0]?.items?.[0][0];
+    const translated = await spectator.service.translateHauptnavigationItems(items);
+    const sub = translated[0]?.items?.[0];
     expect(sub?.label).toBe('Submenu header');
     expect(sub?.items?.[0].label).toBe('Submenu label');
     expect(sub?.items?.[0].title).toBe('Submenu title');

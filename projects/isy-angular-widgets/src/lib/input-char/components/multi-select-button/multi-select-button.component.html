@@ -1,30 +1,49 @@
-<p-selectbutton
-  styleClass="all-selectbutton"
-  (onChange)="triggerUpdate(undefined)"
-  [(ngModel)]="allOptionsModel"
-  [options]="allOptions"
-  optionLabel="label"
-  [ariaLabel]="getAllButtonAriaLabel()"
-/>
+<button
+  type="button"
+  class="kern-btn kern-btn--tertiary all-selectbutton kern-justify-content-start kern-w-full"
+  role="button"
+  data-filter-value
+  [attr.aria-label]="getAllButtonAriaLabel()"
+  [attr.aria-pressed]="!value"
+  [disabled]="disabled"
+  (click)="triggerUpdate(undefined)"
+>
+  <span kernLabel>{{ allButtonOptionsLabel }}</span>
+</button>
 
-<p-accordion [(value)]="activeIndex">
-  @for (group of selectionGroups; let i = $index; track group) {
-    @let item = dataToDisplay[group];
-    @let ariaLabel = group === 'baseChars' ? getBaseCharsAriaLabel() : getGroupsAriaLabel();
-
-    <p-accordion-panel [value]="group">
-      <p-accordion-header>{{ item.label }}</p-accordion-header>
-      <p-accordion-content>
-        <p-selectbutton
+@for (group of selectionGroups; let i = $index; track group) {
+  @let item = dataToDisplay[group];
+  @let ariaLabel = group === 'baseChars' ? getBaseCharsAriaLabel() : getGroupsAriaLabel();
+  <details class="kern-accordion input-char-filter-panel" [open]="activeIndex === group">
+    <summary
+      class="kern-accordion__header input-char-filter-header"
+      [attr.aria-expanded]="activeIndex === group"
+      (click)="toggleGroup(group, $event)"
+    >
+      <span kernTitle>{{ item.label }}</span>
+    </summary>
+    <div
+      class="kern-accordion__body charset-selectbutton kern-flex-wrap"
+      [class.kern-flex]="activeIndex === group"
+      [class.charset-selectbutton-0]="i === 0"
+      [class.charset-selectbutton-1]="i === 1"
+      [hidden]="activeIndex !== group"
+      role="radiogroup"
+      [attr.aria-label]="ariaLabel"
+    >
+      @for (option of item.values; track option) {
+        <button
+          type="button"
+          class="filter-option"
+          role="radio"
+          data-filter-value
+          [attr.aria-checked]="value?.group === group && value?.value === option"
           [disabled]="disabled"
-          [options]="item.values"
-          [(ngModel)]="models[group]"
-          (onChange)="triggerUpdate(group)"
-          class="charset-selectbutton"
-          [ngClass]="'charset-selectbutton-' + i"
-          [attr.aria-label]="ariaLabel"
-        />
-      </p-accordion-content>
-    </p-accordion-panel>
-  }
-</p-accordion>
+          (click)="selectValue(group, option)"
+        >
+          {{ option }}
+        </button>
+      }
+    </div>
+  </details>
+}

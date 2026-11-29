@@ -1,33 +1,45 @@
 @if (pickerService.state(); as state) {
-  <p-dialog
-    [header]="state.header ?? configService.getTranslation('inputChar.title')"
-    [visible]="pickerService.visible()"
-    styleClass="input-char-picker-dialog"
-    [closable]="state.closable"
-    [closeAriaLabel]="state.closePickerAriaLabel ?? configService.getTranslation('inputChar.aria.closePicker')"
-    [draggable]="state.draggable"
-    [resizable]="state.resizable"
-    [dismissableMask]="state.dismissableMask"
-    [closeOnEscape]="state.closeOnEscape"
-    [modal]="state.modal"
-    (onHide)="onDialogClose()"
-    [style]="{
-      width: state.width,
-      height: state.height,
-      maxWidth: '95vw',
-      maxHeight: '90vh'
-    }"
+  <dialog
+    #dialog
+    class="input-char-picker-dialog"
+    [class.kern-dialog]="state.modal"
+    [class.resizable]="state.resizable"
+    [attr.aria-labelledby]="'input-char-picker-title'"
+    [style.width]="state.width"
+    [style.height]="state.height"
+    cdkDrag
+    [cdkDragDisabled]="!state.draggable"
+    (keydown)="onDialogKeydown($event)"
+    (cancel)="onDialogCancel($event)"
+    (click)="onBackdropClick($event)"
   >
-    @defer (when pickerService.visible()) {
-      <isy-input-char-dialog
-        [charList]="allCharacters()"
-        [resetKey]="state.resetKey"
-        [selection]="state.selection"
-        [selectedCharacter]="state.selectedCharacter"
-        (selectionChange)="updateSelection($event)"
-        (selectedCharacterChange)="updateSelectedCharacter($event)"
-        (insertCharacter)="insertCharacter($event)"
-      ></isy-input-char-dialog>
-    }
-  </p-dialog>
+    <div class="kern-dialog__header input-char-picker-header" cdkDragHandle [class.draggable]="state.draggable">
+      <h2 kernTitle size="large" id="input-char-picker-title">
+        {{ state.header ?? configService.getTranslation('inputChar.title') }}
+      </h2>
+      @if (state.closable) {
+        <button
+          type="button"
+          class="kern-btn kern-btn--tertiary input-char-picker-close"
+          [attr.aria-label]="state.closePickerAriaLabel ?? configService.getTranslation('inputChar.aria.closePicker')"
+          (click)="onDialogClose()"
+        >
+          <kern-icon name="close" />
+        </button>
+      }
+    </div>
+    <div class="kern-dialog__body input-char-picker-body">
+      @if (pickerService.visible()) {
+        <isy-input-char-dialog
+          [charList]="allCharacters()"
+          [resetKey]="state.resetKey"
+          [selection]="state.selection"
+          [selectedCharacter]="state.selectedCharacter"
+          (selectionChange)="updateSelection($event)"
+          (selectedCharacterChange)="updateSelectedCharacter($event)"
+          (insertCharacter)="insertCharacter($event)"
+        ></isy-input-char-dialog>
+      }
+    </div>
+  </dialog>
 }

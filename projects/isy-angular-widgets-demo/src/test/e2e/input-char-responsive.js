@@ -20,7 +20,7 @@ for (const vp of VIEWPORTS) {
     const openButton = Selector('button.input-char-button').nth(0);
     await t.click(openButton);
 
-    const dialog = Selector('p-dialog .p-dialog');
+    const dialog = Selector('dialog.input-char-picker-dialog[open]');
     await t.expect(dialog.visible).ok(`Dialog nicht sichtbar bei ${vp.name}`);
 
     // Kein horizontaler Overflow
@@ -28,7 +28,7 @@ for (const vp of VIEWPORTS) {
     await t.expect(hasOverflow).notOk(`Horizontaler Overflow bei ${vp.name}`);
 
     // Insert-Button erreichbar
-    const insertButton = Selector('p-dialog button').withText('Einfügen');
+    const insertButton = Selector('dialog.input-char-picker-dialog button').withText('Einfügen');
     await t.expect(insertButton.visible).ok(`Einfügen-Button nicht sichtbar bei ${vp.name}`);
   });
 }

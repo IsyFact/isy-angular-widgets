@@ -1,539 +1,193 @@
-import {Component, ChangeDetectionStrategy} from '@angular/core';
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  NG_VALIDATORS,
-  NG_VALUE_ACCESSOR,
-  NgModel,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms';
-import {By} from '@angular/platform-browser';
-import {createComponentFactory, Spectator} from '@ngneat/spectator/vitest';
+import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
+import {createComponentFactory} from '@ngneat/spectator/vitest';
 import {IncompleteDateComponent} from './incomplete-date.component';
-import {Validation} from '../validation/validation';
-import {InputMask} from 'primeng/inputmask';
-import {IncompleteDateService} from './incomplete-date.service';
-import {vi} from 'vitest';
+import {FormWrapperComponent} from '../form-wrapper/form-wrapper.component';
 
 @Component({
   standalone: true,
-  imports: [ReactiveFormsModule, IncompleteDateComponent],
+  imports: [ReactiveFormsModule, IncompleteDateComponent, FormWrapperComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <form [formGroup]="form">
-      <isy-incomplete-date inputId="date-of-entry" formControlName="dateOfEntry" />
+      <isy-form-wrapper label="Einreisedatum" fieldId="entry" [control]="form.controls.date" describedbyId="help">
+        <isy-incomplete-date formControlName="date" [transferISO8601]="iso" [dateInPastConstraint]="true" />
+      </isy-form-wrapper>
+      <p id="help">Hilfetext</p>
     </form>
   `
 })
-class RequiredIncompleteDateHostComponent {
-  form = new FormGroup({
-    dateOfEntry: new FormControl('', Validators.required)
-  });
+class DateHostComponent {
+  form = new FormGroup({date: new FormControl('', {nonNullable: true, validators: Validators.required})});
+  iso = false;
 }
 
-describe('Integration Tests: IncompleteDateComponent', () => {
-  let component: IncompleteDateComponent;
-  let spectator: Spectator<IncompleteDateComponent>;
-  let onChange: (value: string) => void = () => {};
-  let onTouched: () => void = () => {};
-  let input: HTMLInputElement;
-  const errorKey = 'INVALIDUNSPECIFIEDDATE';
+@Component({
+  standalone: true,
+  imports: [FormsModule, IncompleteDateComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `<isy-incomplete-date inputLabel="Geburtsdatum" [(ngModel)]="date" />`
+})
+class TemplateDateHostComponent {
+  date = '';
+}
 
-  const createRequiredHostComponent = createComponentFactory({
-    component: RequiredIncompleteDateHostComponent
-  });
+describe('IncompleteDateComponent', () => {
+  const createHost = createComponentFactory(DateHostComponent);
 
-  const createComponent = createComponentFactory({
-    component: IncompleteDateComponent,
-    imports: [IncompleteDateComponent],
-    detectChanges: false,
-    providers: [
-      {
-        provide: IncompleteDateService,
-        useValue: {
-          transformValue: (v: string): string => v
-        }
-      }
-    ]
-  });
-
-  /**
-   * Initialize test
-   */
-  function init(): void {
-    onChange = vi.fn();
-    onTouched = vi.fn();
-    component.registerOnChange(onChange);
-    component.registerOnTouched(onTouched);
-  }
-
-  /**
-   * Do NOT patch KeyboardEvent.target (causes "Cannot redefine property: target")
-   * For component logic, only lastKeyPressed + lastInputElement are needed.
-   * @param key The last key that was pressed (used by the component logic to decide whether to autocomplete).
-   * @param value The current input value to apply before triggering the model change logic.
-   * @param cursorPosition The cursor position to set on the input before triggering the model change logic.
-   */
-  function setupEvent(key: string, value: string, cursorPosition: number): void {
-    input.value = value;
-    input.setSelectionRange(cursorPosition, cursorPosition);
-
-    component.lastInputElement = input;
-    component.lastKeyPressed = key;
-    component.onModelChange(value);
-  }
-
-  /**
-   * Types a sequence of keys into the InputMask-backed input and triggers the component's model-change logic
-   * after each key press to emulate user typing behavior (including cursor advancement over dot separators).
-   * @param sequence Keys to type in order (e.g. digits or '.').
-   */
-  function typeSequence(sequence: string[]): void {
-    const initialDateStr = (input.value = '__.__.____');
-    input.focus();
-
-    /*
-    The input values are manually set for each key. On each execution of the setupEvent function,
-    a sequential key is selected and linked to a corresponding result. This result is then synchronized with the input mask,
-    updating the input for the next iteration.
-    */
-    sequence.forEach((key) => {
-      input.selectionStart =
-        input.selectionStart === 2 || input.selectionStart === 5 ? input.selectionStart + 1 : input.selectionStart;
-
-      if (key === '.') input.value = input.value.substring(0, input.selectionStart!);
-      else input.value = input.value.substring(0, input.selectionStart!) + key;
-
-      const cursorPosition = input.selectionStart!;
-      input.value += initialDateStr.substring(cursorPosition);
-
-      setupEvent(key, input.value, cursorPosition);
-    });
-  }
-
-  beforeEach(() => {
-    spectator = createComponent();
-    component = spectator.component;
+  it('renders labelled KERN date fields and links them to the wrapper', async () => {
+    const spectator = createHost();
+    await spectator.fixture.whenStable();
     spectator.detectChanges();
-    init();
-    input = spectator.query('p-inputmask input') as HTMLInputElement;
-    expect(input).toBeTruthy();
-    component.field = {inputViewChild: {nativeElement: input}} as unknown as InputMask;
+
+    const inputs = spectator.queryAll<HTMLInputElement>('isy-incomplete-date input');
+    expect(inputs.map((input) => input.id)).toEqual(['entry', 'entry-month', 'entry-year']);
+    expect(spectator.query('legend')).toHaveText('Einreisedatum');
+    expect(inputs.every((input) => input.required)).toBe(true);
+    expect(inputs.every((input) => input.getAttribute('aria-describedby')?.includes('help'))).toBe(true);
+    expect(spectator.query('label[for="entry"]')).toBeTruthy();
   });
 
-  it('NG_VALUE_ACCESSOR should be covered', () => {
-    const valueAccessor = spectator.fixture.debugElement.injector.get(NG_VALUE_ACCESSOR);
-    expect(valueAccessor).not.toBeUndefined();
-  });
+  it('does not render a hint or leave stale hint references', () => {
+    const spectator = createComponentFactory(IncompleteDateComponent)();
+    spectator.setInput('inputId', 'birth');
 
-  it('NG_VALIDATORS should be covered', () => {
-    const validators = spectator.fixture.debugElement.injector.get(NG_VALIDATORS);
-    expect(validators).not.toBeUndefined();
-  });
-
-  const testCases0 = [
-    {sequence: ['0', '1', '.', '0', '1', '.', '2', '0', '2', '4'], expected: '01.01.2024'},
-    {sequence: ['1', '.', '0', '1', '.', '2', '0', '2', '4'], expected: '01.01.2024'},
-    {sequence: ['1', '.', '1', '.', '2', '0', '2', '4'], expected: '01.01.2024'},
-    {sequence: ['0', '1', '0', '1', '2', '0', '2', '4'], expected: '01.01.2024'},
-    {sequence: ['x', '.', 'x', '.'], expected: 'xx.xx.____'},
-    {sequence: ['.'], expected: 'xx.__.____'}
-  ];
-
-  testCases0.forEach(({sequence, expected}) => {
-    it(`should autocomplete ${JSON.stringify(sequence)} to ${expected}`, () => {
-      input.value = '';
-      typeSequence(sequence);
-      expect(input.value).toBe(expected);
-    });
-  });
-
-  it('should transform the input value on losing the focus to "" when input value contains "_"', () => {
-    component.inputValue = 'xx.__.____';
-    spectator.fixture.detectChanges();
-    component.onBlur();
-    expect(input.value).toBe('');
-  });
-
-  it('should emit an event on input change', () => {
-    const onInputSpy = spyOn(component.inputChange, 'emit');
-    const keyEvent = new Event('input');
-
-    component.inputValue = 'xx.__.____';
-    spectator.fixture.detectChanges();
-
-    input.dispatchEvent(keyEvent);
-    component.onInputChange(keyEvent);
-    spectator.fixture.detectChanges();
-
-    expect(onInputSpy).toHaveBeenCalledWith(keyEvent);
-  });
-
-  const testCases1 = [
-    {inputVal: '__.__.____', cursor: 0, expected: 'xx.__.____'},
-    {inputVal: '__.__.____', cursor: 1, expected: 'xx.__.____'},
-    {inputVal: '__.__.____', cursor: 2, expected: 'xx.__.____'},
-    {inputVal: '__.__.____', cursor: 3, expected: 'xx.__.____'},
-    {inputVal: '__.__.____', cursor: 4, expected: 'xx.xx.____'},
-    {inputVal: '__.__.____', cursor: 5, expected: 'xx.xx.____'},
-    {inputVal: 'x_.__.____', cursor: 1, expected: 'xx.__.____'},
-    {inputVal: '_x.__.____', cursor: 2, expected: 'xx.__.____'},
-    {inputVal: '__.x_.____', cursor: 4, expected: 'xx.xx.____'},
-    {inputVal: '__._x.____', cursor: 5, expected: 'xx.xx.____'},
-    {inputVal: 'x_.x_.____', cursor: 1, expected: 'xx.x_.____'},
-    {inputVal: '_x.x_.____', cursor: 2, expected: 'xx.x_.____'},
-    {inputVal: '1_.__.____', cursor: 1, expected: '01.__.____'},
-    {inputVal: '_1.__.____', cursor: 2, expected: '01.__.____'},
-    {inputVal: '__.1_.____', cursor: 4, expected: 'xx.01.____'},
-    {inputVal: '__._1.____', cursor: 5, expected: 'xx.01.____'},
-    {inputVal: '1_.1_.____', cursor: 1, expected: '01.1_.____'},
-    {inputVal: '_1.1_.____', cursor: 2, expected: '01.1_.____'},
-    {inputVal: '1_._x.____', cursor: 5, expected: '01.xx.____'},
-    {inputVal: '_1._x.____', cursor: 5, expected: '01.xx.____'},
-    {inputVal: 'xx.xx.____', cursor: 6, expected: 'xx.xx.____'},
-    {inputVal: '01.__.____', cursor: 3, expected: '01.__.____'},
-    {inputVal: 'x_.x_.____', cursor: 4, expected: 'xx.xx.____'},
-    {inputVal: '_x.x_.____', cursor: 4, expected: 'xx.xx.____'},
-    {inputVal: 'x_._x.____', cursor: 5, expected: 'xx.xx.____'},
-    {inputVal: '_x._x.____', cursor: 5, expected: 'xx.xx.____'},
-    {inputVal: '1_.x_.____', cursor: 4, expected: '01.xx.____'},
-    {inputVal: '_1.x_.____', cursor: 4, expected: '01.xx.____'},
-    {inputVal: '1_.1_.____', cursor: 4, expected: '01.01.____'},
-    {inputVal: '_1.1_.____', cursor: 4, expected: '01.01.____'},
-    {inputVal: '1_._1.____', cursor: 5, expected: '01.01.____'},
-    {inputVal: '_1._1.____', cursor: 5, expected: '01.01.____'},
-    {inputVal: '1_.x_.____', cursor: 1, expected: '01.x_.____'},
-    {inputVal: '_1.x_.____', cursor: 2, expected: '01.x_.____'}
-  ];
-
-  testCases1.forEach(({inputVal, cursor, expected}) => {
-    it(`should autocomplete ${inputVal} at cursor ${cursor} to ${expected}`, () => {
-      input.value = inputVal;
-      setupEvent('.', inputVal, cursor);
-      expect(input.value).toBe(expected);
-    });
-  });
-
-  it('should create', () => {
-    expect(component).toBeDefined();
-  });
-
-  it('should set valid writeValue to inputValue', () => {
-    component.writeValue('01.01.2023');
-
-    expect(component.inputValue).toBe('01.01.2023');
-    expect(onChange).not.toHaveBeenCalled();
-    expect(onTouched).not.toHaveBeenCalled();
-  });
-
-  it('should handle NG_VALUE_ACCESSOR and NG_VALIDATORS', () => {
-    expect(spectator.fixture.debugElement.injector.get(NG_VALUE_ACCESSOR)).toBeTruthy();
-    expect(spectator.fixture.debugElement.injector.get(NG_VALIDATORS)).toBeTruthy();
-  });
-
-  it('should disable the state', () => {
-    component.setDisabledState(true);
-    expect(component.disabled).toBe(true);
-  });
-
-  it('should set value by onComplete', () => {
-    component.writeValue('01.01.2023');
-    component.onComplete();
-    expect(component.inputValue).toBe('01.01.2023');
-  });
-
-  it('should emit input change event', () => {
-    const evt = new Event('input');
-    const spy = spyOn(component.inputChange, 'emit');
-    component.onInputChange(evt);
-    expect(spy).toHaveBeenCalledWith(evt);
-  });
-
-  it('should return null if date is valid', () => {
-    const validDateControl: AbstractControl = new FormControl('11.11.2023');
-    const errors = component.validate(validDateControl);
-    expect(errors).toBeNull();
-  });
-
-  it('should return INVALIDUNSPECIFIEDDATE if the day is invalid', () => {
-    const control: AbstractControl = new FormControl('50.11.2023');
-    const errors = component.validate(control);
-    expect(errors?.[errorKey]).toBeDefined();
-  });
-
-  it('should return INVALIDUNSPECIFIEDDATE if the month is invalid', () => {
-    const control: AbstractControl = new FormControl('11.50.2023');
-    const errors = component.validate(control);
-    expect(errors?.[errorKey]).toBeDefined();
-  });
-
-  const testCases2 = [
-    {inputVal: '__', fillChar: 'x', expected: 'xx'},
-    {inputVal: 'x_', fillChar: 'x', expected: 'xx'},
-    {inputVal: '_x', fillChar: 'x', expected: 'xx'},
-    {inputVal: '1_', fillChar: 'x', expected: '01'},
-    {inputVal: '_1', fillChar: 'x', expected: '01'}
-  ];
-
-  testCases2.forEach(({inputVal, fillChar, expected}) => {
-    it(`should return the string ${inputVal} correctly transformed`, () => {
-      expect(component.transformDatePart(inputVal, fillChar)).toBe(expected);
-    });
-  });
-
-  it('should return the result from Validation.validUnspecifiedISODate when transferISO8601 is true', () => {
-    component.transferISO8601 = true;
-    const control = new FormControl();
-    const result = component.validate(control);
-    expect(result).toEqual(Validation.validUnspecifiedISODate(control, false));
-    expect(result).toEqual(Validation.validUnspecifiedISODate(control, true));
-  });
-
-  it('should return the result from Validation.validUnspecifiedDate when transferISO8601 is false', () => {
-    component.transferISO8601 = false;
-    const control = new FormControl();
-    const result = component.validate(control);
-    expect(result).toEqual(Validation.validUnspecifiedDate(control, false));
-    expect(result).toEqual(Validation.validUnspecifiedDate(control, true));
-  });
-
-  it('should convert date format to transfer format', () => {
-    component.transferISO8601 = true;
-    expect(component.convertToTransferDateFormat('01.01.2024')).toBe('2024-01-01');
-  });
-
-  it('should return the same value if transferISO8601 is false', () => {
-    component.transferISO8601 = false;
-    expect(component.convertToTransferDateFormat('01.01.2024')).toBe('01.01.2024');
-  });
-
-  it('should clear invalid input on blur', () => {
-    component.inputValue = 'xx.__.____';
-    component.onBlur();
-    expect(input.value).toBe('');
-  });
-
-  it('should call onChange method with inputValue if transferISO8601 is true', () => {
-    component.transferISO8601 = true;
-    component.inputValue = '2022-01-01';
-    spyOn(component, 'onChange');
-    component.ngAfterViewInit();
-    expect(component.onChange).toHaveBeenCalledWith('2022-01-01');
-  });
-
-  it('should not produce an error when the input field is empty', () => {
-    component.inputValue = '__.__.____';
-    component.onBlur();
-    const validDateControl: AbstractControl = new FormControl(component.inputValue);
-    const errors = component.validate(validDateControl);
-    expect(errors).toBeNull();
-  });
-
-  it('should validate correctly for valid and invalid values', () => {
-    expect(component.validate(new FormControl('11.11.2023'))).toBeNull();
-    let errors = component.validate(new FormControl('50.11.2023'));
-    expect(errors?.[errorKey]).toBeDefined();
-    errors = component.validate(new FormControl('11.50.2023'));
-    expect(errors?.[errorKey]).toBeDefined();
-  });
-
-  it('should convert date format properly', () => {
-    component.transferISO8601 = true;
-    expect(component.convertToTransferDateFormat('01.01.2024')).toBe('2024-01-01');
-    component.transferISO8601 = false;
-    expect(component.convertToTransferDateFormat('01.01.2024')).toBe('01.01.2024');
-  });
-
-  const transformTests = [
-    {inputVal: '__', char: 'x', expected: 'xx'},
-    {inputVal: 'x_', char: 'x', expected: 'xx'},
-    {inputVal: '_x', char: 'x', expected: 'xx'},
-    {inputVal: '1_', char: 'x', expected: '01'},
-    {inputVal: '_1', char: 'x', expected: '01'}
-  ];
-
-  transformTests.forEach(({inputVal, char, expected}) => {
-    it(`should transform '${inputVal}' with '${char}' to '${expected}'`, () => {
-      expect(component.transformDatePart(inputVal, char)).toBe(expected);
-    });
-  });
-
-  it('should update lastKeyPressed and lastInputElement on onKeydown', () => {
-    const evt = {key: '1', target: input} as unknown as KeyboardEvent;
-    component.onKeydown(evt);
-    expect(component.lastKeyPressed).toBe('1');
-    expect(component.lastInputElement).toBe(input);
-  });
-
-  it('should not update inputValue if lastInputElement is null in onModelChange', () => {
-    component.lastInputElement = null;
-    component.inputValue = '01.01.2024';
-    component.onModelChange('01.01.2024');
-    expect(component.inputValue).toBe('01.01.2024');
-  });
-
-  it('should handle onModelChange for day and month incomplete', () => {
-    input.value = '_.01.2024';
-    input.setSelectionRange(1, 1);
-    component.lastInputElement = input;
-    component.lastKeyPressed = '.';
-    component.onModelChange('_.01.2024');
-    expect(component.inputValue.startsWith('x')).toBe(true);
-  });
-
-  it('should handle onModelChange for month incomplete', () => {
-    input.value = '01._1.2024';
-    input.setSelectionRange(4, 4);
-    component.lastInputElement = input;
-    component.lastKeyPressed = '.';
-    component.onModelChange('01._1.2024');
+    expect(spectator.query('kern-input-hint, .kern-hint')).toBeNull();
+    expect(spectator.query('fieldset')).not.toHaveAttribute('aria-describedby');
     expect(
-      component.inputValue.split('.')[1].startsWith('x') || component.inputValue.split('.')[1].startsWith('0')
+      spectator.queryAll<HTMLInputElement>('input').every((input) => !input.hasAttribute('aria-describedby'))
     ).toBe(true);
   });
 
-  it('should calculate cursor position correctly', () => {
-    expect(component.calculateNewCursorPosition(0)).toBe(3);
-    expect(component.calculateNewCursorPosition(1)).toBe(3);
-    expect(component.calculateNewCursorPosition(2)).toBe(3);
-    expect(component.calculateNewCursorPosition(99)).toBe(99);
-  });
-
-  it('should set inputValue to empty if inputValue contains _ onBlur', () => {
-    component.inputValue = 'xx.__.____';
-    component.onBlur();
-    expect(component.inputValue).toBe('');
-    expect(input.value).toBe('');
-  });
-
-  it('should update transferValue and call onChange in updateModel', () => {
-    const spy = spyOn(component, 'onChange');
-    component.inputValue = '01.01.2024';
-    component.updateModel();
-    expect(component.transferValue).toBe('01.01.2024');
-    expect(spy).toHaveBeenCalledWith('01.01.2024');
-  });
-
-  it('should set disabled state', () => {
-    component.setDisabledState(true);
-    expect(component.disabled).toBe(true);
-    component.setDisabledState(false);
-    expect(component.disabled).toBe(false);
-  });
-
-  it('should register onChange and call with converted value', () => {
-    const fn = vi.fn();
-    component.transferISO8601 = true;
-    component.registerOnChange(fn);
-    component.onChange('01.01.2024');
-    expect(fn).toHaveBeenCalledWith('2024-01-01');
-  });
-
-  it('should register onTouched and call', () => {
-    const fn = vi.fn();
-    component.registerOnTouched(fn);
-    component.onTouched();
-    expect(fn).toHaveBeenCalled();
-  });
-
-  it('should return the ISO value unchanged if transferISO8601 is true and value is already ISO formatted', () => {
-    component.transferISO8601 = true;
-
-    expect(component.convertToTransferDateFormat('2024-01-31')).toBe('2024-01-31');
-  });
-
-  it('should keep an already ISO formatted value unchanged in updateModel when transferISO8601 is true', () => {
-    component.transferISO8601 = true;
-    component.inputValue = '2024-01-31';
-    const spy = spyOn(component, 'onChange');
-
-    component.updateModel();
-
-    expect(component.transferValue).toBe('2024-01-31');
-    expect(spy).toHaveBeenCalledWith('2024-01-31');
-  });
-
-  it('should forward an already ISO formatted value unchanged after registerOnChange when transferISO8601 is true', () => {
-    component.transferISO8601 = true;
-    const fn = vi.fn();
-
-    component.registerOnChange(fn);
-    component.onChange('2024-01-31');
-
-    expect(fn).toHaveBeenCalledWith('2024-01-31');
-  });
-
-  it('should not mark the native input as required by default', () => {
-    expect(input.hasAttribute('required')).toBe(false);
-    expect(input.getAttribute('aria-required')).toBe('false');
-  });
-
-  it('should mark the native input as required when required input is true', () => {
-    spectator.setInput('required', true);
+  it('retains partial values and reports them as invalid when leaving the group', async () => {
+    const spectator = createHost();
+    await spectator.fixture.whenStable();
+    spectator.detectChanges();
+    const day = spectator.query<HTMLInputElement>('#entry')!;
+    day.value = '12';
+    day.dispatchEvent(new Event('input', {bubbles: true}));
+    day.dispatchEvent(new FocusEvent('focusout', {bubbles: true}));
+    spectator.detectChanges();
+    await spectator.fixture.whenStable();
     spectator.detectChanges();
 
-    expect(input.hasAttribute('required')).toBe(true);
-    expect(input.getAttribute('aria-required')).toBe('true');
+    expect(day.value).toBe('12');
+    expect(spectator.component.form.controls.date.value).toBe('12..');
+    expect(spectator.component.form.controls.date.touched).toBe(true);
+    expect(spectator.component.form.controls.date.errors?.INVALIDUNSPECIFIEDDATE).toBeTruthy();
+    const inputs = spectator.queryAll<HTMLInputElement>('isy-incomplete-date input');
+    expect(inputs.every((input) => input.getAttribute('aria-invalid') === 'true')).toBe(true);
+    expect(inputs.every((input) => input.getAttribute('aria-describedby')?.includes('entry-error'))).toBe(true);
   });
 
-  it('should mark the native input as required when the form control has Validators.required', () => {
-    const hostSpectator = createRequiredHostComponent();
-
-    hostSpectator.detectChanges();
-
-    const requiredInput = hostSpectator.query('#date-of-entry') as HTMLInputElement;
-
-    expect(requiredInput).toBeTruthy();
-    expect(requiredInput.hasAttribute('required')).toBe(true);
-    expect(requiredInput.getAttribute('aria-required')).toBe('true');
+  it('normalizes short values and preserves unknown dates', async () => {
+    const spectator = createHost();
+    await spectator.fixture.whenStable();
+    spectator.detectChanges();
+    const inputs = spectator.queryAll<HTMLInputElement>('isy-incomplete-date input');
+    for (const [index, value] of ['x', '1', '2024'].entries()) {
+      inputs[index].value = value;
+      inputs[index].dispatchEvent(new Event('input', {bubbles: true}));
+    }
+    inputs[2].dispatchEvent(new FocusEvent('focusout', {bubbles: true}));
+    spectator.detectChanges();
+    expect(spectator.component.form.controls.date.value).toBe('xx.01.2024');
+    expect(spectator.component.form.controls.date.valid).toBe(true);
   });
 
-  it('should reset the internal input model to pristine and untouched when the reactive form is reset', () => {
-    const hostSpectator = createRequiredHostComponent();
-
-    hostSpectator.detectChanges();
-
-    const inputModel = hostSpectator.fixture.debugElement.query(By.directive(NgModel)).injector.get(NgModel);
-    const inputMask = hostSpectator.query('p-inputmask') as HTMLElement;
-    const nativeInput = hostSpectator.query('#date-of-entry') as HTMLInputElement;
-
-    hostSpectator.component.form.controls.dateOfEntry.setValue('15.05.2024');
-    inputModel.control.markAsDirty();
-    inputModel.control.markAsTouched();
-    hostSpectator.detectChanges();
-
-    expect(inputModel.dirty).toBe(true);
-    expect(inputModel.touched).toBe(true);
-    expect(inputMask.classList.contains('ng-dirty')).toBe(true);
-
-    hostSpectator.component.form.reset();
-    hostSpectator.detectChanges();
-
-    expect(hostSpectator.component.form.controls.dateOfEntry.pristine).toBe(true);
-    expect(hostSpectator.component.form.controls.dateOfEntry.untouched).toBe(true);
-    expect(inputModel.pristine).toBe(true);
-    expect(inputModel.untouched).toBe(true);
-    expect(nativeInput.value).toBe('');
-    expect(inputMask.classList.contains('ng-dirty')).toBe(false);
-    expect(inputMask.classList.contains('p-invalid')).toBe(false);
+  it('does not mark the group touched when focus moves between its fields', async () => {
+    const spectator = createHost();
+    await spectator.fixture.whenStable();
+    const inputs = spectator.queryAll<HTMLInputElement>('isy-incomplete-date input');
+    inputs[0].dispatchEvent(new FocusEvent('focusout', {bubbles: true, relatedTarget: inputs[1]}));
+    expect(spectator.component.form.controls.date.touched).toBe(false);
   });
 
-  it('should preserve the internal input model state when a non-empty value is written programmatically', () => {
-    const hostSpectator = createRequiredHostComponent();
+  it('supports ISO values, clearing and disabled state', async () => {
+    const spectator = createHost();
+    spectator.component.iso = true;
+    spectator.fixture.changeDetectorRef.detectChanges();
+    await spectator.fixture.whenStable();
+    const control = spectator.component.form.controls.date;
+    control.setValue('2024-05-15');
+    spectator.detectChanges();
+    const inputs = spectator.queryAll<HTMLInputElement>('isy-incomplete-date input');
+    expect(inputs.map((input) => input.value)).toEqual(['15', '05', '2024']);
+    control.disable();
+    spectator.detectChanges();
+    expect(inputs.every((input) => input.disabled)).toBe(true);
+    control.enable();
+    control.reset();
+    spectator.detectChanges();
+    expect(inputs.map((input) => input.value)).toEqual(['', '', '']);
+    expect(control.value).toBe('');
+  });
 
-    hostSpectator.detectChanges();
+  it('converts an initial German value to ISO when ISO transfer is enabled', async () => {
+    const spectator = createHost({detectChanges: false});
+    spectator.component.iso = true;
+    spectator.component.form.controls.date.setValue('01.02.2024');
+    spectator.detectChanges();
+    await spectator.fixture.whenStable();
+    expect(spectator.component.form.controls.date.value).toBe('2024-02-01');
+  });
 
-    const inputModel = hostSpectator.fixture.debugElement.query(By.directive(NgModel)).injector.get(NgModel);
+  it('keeps invalid characters visible after leaving the fields', async () => {
+    const spectator = createHost();
+    await spectator.fixture.whenStable();
+    const inputs = spectator.queryAll<HTMLInputElement>('isy-incomplete-date input');
+    for (const [index, value] of ['a', '1', '2024'].entries()) {
+      inputs[index].value = value;
+      inputs[index].dispatchEvent(new Event('input', {bubbles: true}));
+    }
+    inputs[2].dispatchEvent(new FocusEvent('focusout', {bubbles: true}));
+    spectator.detectChanges();
+    expect(spectator.component.form.controls.date.value).toBe('a.1.2024');
+    expect(spectator.component.form.controls.date.invalid).toBe(true);
+    expect(inputs[0].value).toBe('a');
+  });
 
-    inputModel.control.markAsDirty();
-    inputModel.control.markAsTouched();
+  it('supports template-driven forms and preserves an empty value', async () => {
+    const spectator = createComponentFactory(TemplateDateHostComponent)();
+    await spectator.fixture.whenStable();
+    spectator.detectChanges();
+    const inputs = spectator.queryAll<HTMLInputElement>('input');
+    for (const [index, value] of ['1', '2', '2024'].entries()) {
+      inputs[index].value = value;
+      inputs[index].dispatchEvent(new Event('input', {bubbles: true}));
+    }
+    inputs[2].dispatchEvent(new FocusEvent('focusout', {bubbles: true}));
+    spectator.detectChanges();
+    expect(spectator.component.date).toBe('01.02.2024');
 
-    hostSpectator.component.form.controls.dateOfEntry.setValue('20.06.2025');
-    hostSpectator.detectChanges();
+    for (const input of inputs) {
+      input.value = '';
+      input.dispatchEvent(new Event('input', {bubbles: true}));
+    }
+    spectator.detectChanges();
+    expect(spectator.component.date).toBe('');
+  });
 
-    expect(inputModel.dirty).toBe(true);
-    expect(inputModel.touched).toBe(true);
+  it('creates distinct IDs for standalone instances and emits native input events', () => {
+    const createDate = createComponentFactory(IncompleteDateComponent);
+    const first = createDate();
+    const second = createDate();
+    const firstInput = first.query<HTMLInputElement>('input')!;
+    const secondInput = second.query<HTMLInputElement>('input')!;
+    expect(firstInput.id).not.toBe(secondInput.id);
+    const event = new Event('input', {bubbles: true});
+    const emit = vi.spyOn(first.component.inputChange, 'emit');
+    firstInput.value = '2';
+    firstInput.dispatchEvent(event);
+    expect(emit).toHaveBeenCalledWith(event);
+  });
+
+  it('uses the existing date validators for German and ISO values', () => {
+    const spectator = createComponentFactory(IncompleteDateComponent)();
+    expect(spectator.component.validate(new FormControl('31.02.2024'))?.INVALIDUNSPECIFIEDDATE).toBeTruthy();
+    expect(spectator.component.validate(new FormControl('xx.05.2024'))).toBeNull();
+    spectator.component.transferISO8601 = true;
+    expect(spectator.component.validate(new FormControl('2024-02-31'))?.INVALIDUNSPECIFIEDISODATE).toBeTruthy();
+    expect(spectator.component.validate(new FormControl('2024-05-xx'))).toBeNull();
   });
 });

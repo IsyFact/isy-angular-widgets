@@ -1,175 +1,17 @@
-import {CommonModule} from '@angular/common';
-import {ComponentFixture, MetadataOverride} from '@angular/core/testing';
-import {
-  Component,
-  ContentChildren,
-  Directive,
-  EventEmitter,
-  Input,
-  Output,
-  QueryList,
-  SimpleChange,
-  TemplateRef,
-  ViewChild,
-  inject,
-  ChangeDetectionStrategy
-} from '@angular/core';
-import {WizardComponent} from './wizard.component';
+import {ComponentFixture} from '@angular/core/testing';
+import {Component, QueryList, SimpleChange, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {WizardComponent, WizardStepItem} from './wizard.component';
 import {WizardDirective} from '../../directives/wizard.directive';
 import {WizardFooterDirective} from '../../directives/wizard-footer.directive';
 import {createComponentFactory, createSpyObject, Spectator} from '@ngneat/spectator/vitest';
 import {IncompleteDateComponent} from '../../../incomplete-date/incomplete-date.component';
-import {MenuItem} from 'primeng/api';
 import {WidgetsConfigService} from '../../../i18n/widgets-config.service';
-import {StepperModule} from 'primeng/stepper';
-import {DialogModule} from 'primeng/dialog';
-import {ButtonModule} from 'primeng/button';
-import {ToastModule} from 'primeng/toast';
-import {TooltipModule} from 'primeng/tooltip';
 import {provideRouter} from '@angular/router';
 import {vi} from 'vitest';
 import {BreakpointObserver} from '@angular/cdk/layout';
 import {of} from 'rxjs';
 
-@Directive({
-  selector: '[pTemplate]',
-  standalone: true
-})
-class PTemplateStubDirective {
-  @Input('pTemplate') name!: string;
-  template: TemplateRef<unknown> = inject(TemplateRef);
-}
-
-@Directive({
-  selector: '[pButton]',
-  standalone: true
-})
-class PButtonStubDirective {
-  @Input() outlined?: boolean;
-}
-
-@Directive({
-  selector: '[pRipple]',
-  standalone: true
-})
-class PRippleStubDirective {}
-
-@Directive({
-  selector: '[pTooltip]',
-  standalone: true
-})
-class PTooltipStubDirective {
-  @Input('pTooltip') tooltip?: string;
-  @Input() tooltipDisabled?: boolean;
-}
-
-@Component({
-  selector: 'p-toast',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  template: ''
-})
-class ToastStubComponent {
-  @Input() baseZIndex?: number;
-}
-
-@Component({
-  selector: 'p-stepper',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  template: `<div class="p-stepper"><ng-content></ng-content></div>`
-})
-class StepperStubComponent {
-  @Input() value?: number;
-  @Input() linear = false;
-  @Output() valueChange = new EventEmitter<number | undefined>();
-}
-
-@Component({
-  selector: 'p-step-list',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  template: `<div class="p-step-list"><ng-content></ng-content></div>`
-})
-class StepListStubComponent {}
-
-@Component({
-  selector: 'p-step-item',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  template: `<div class="p-step-item"><ng-content></ng-content></div>`
-})
-class StepItemStubComponent {
-  @Input() value?: number;
-}
-
-@Component({
-  selector: 'p-step',
-  standalone: true,
-  imports: [CommonModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  template: `
-    <div class="p-step" [class.p-disabled]="disabled">
-      <ng-container
-        *ngIf="contentTpl; else fallbackContent"
-        [ngTemplateOutlet]="contentTpl.template"
-        [ngTemplateOutletContext]="templateContext"
-      ></ng-container>
-
-      <ng-template #fallbackContent>
-        <ng-content></ng-content>
-      </ng-template>
-    </div>
-  `
-})
-class StepStubComponent {
-  @Input() value?: number;
-  @Input() disabled = false;
-  @ContentChildren(PTemplateStubDirective) templates?: QueryList<PTemplateStubDirective>;
-
-  get contentTpl(): PTemplateStubDirective | undefined {
-    return this.templates?.find((template) => template.name === 'content');
-  }
-
-  get templateContext(): Record<string, unknown> {
-    return {
-      value: this.value,
-      activateCallback: () => undefined
-    };
-  }
-}
-
-@Component({
-  selector: 'p-dialog',
-  standalone: true,
-  imports: [CommonModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  template: `
-    <div role="dialog">
-      <button type="button" [attr.aria-label]="closeAriaLabel">×</button>
-      <ng-content></ng-content>
-      <ng-container *ngIf="footerTpl" [ngTemplateOutlet]="footerTpl.template"></ng-container>
-    </div>
-  `
-})
-class DialogStubComponent {
-  @Input() header?: string;
-  @Input() closeAriaLabel?: string;
-  @Input() modal?: boolean;
-  @Input() closable?: boolean;
-  @Input() draggable?: boolean;
-  @Input() breakpoints?: Record<string, unknown>;
-  @Input() style?: Record<string, unknown>;
-  @Input() visible?: boolean;
-  @Output() visibleChange = new EventEmitter<boolean>();
-  @ContentChildren(PTemplateStubDirective) templates?: QueryList<PTemplateStubDirective>;
-
-  get footerTpl(): PTemplateStubDirective | undefined {
-    return this.templates?.find((t) => t.name === 'footer');
-  }
-}
-
-const stepperItems: MenuItem[] = [{label: 'Auswahl 1'}, {label: 'Auswahl 2'}, {label: 'Auswahl 3'}];
+const stepperItems: WizardStepItem[] = [{label: 'Auswahl 1'}, {label: 'Auswahl 2'}, {label: 'Auswahl 3'}];
 const stepsNumber: number = stepperItems.length;
 const startIndex = 0;
 const backButtonDeclaration = '#back-button';
@@ -183,7 +25,7 @@ const closeButtonDeclaration = '#close-button';
     [width]="width"
     [height]="height"
     [headerTitle]="headerTitle"
-    [isVisible]="true"
+    [isVisible]="visible"
     [allowNext]="false"
   >
     <isy-incomplete-date *isyWizardDirective="childrenLabels[0]"></isy-incomplete-date>
@@ -199,6 +41,7 @@ class TestComponent {
   width = 50;
   height = 30;
   headerTitle = 'Wizard Title';
+  visible = true;
   childrenLabels = ['Auswahl 1', 'Auswahl 2', 'Auswahl 3'];
 }
 
@@ -266,26 +109,32 @@ const breakpointObserverStub: Pick<BreakpointObserver, 'observe' | 'isMatched'> 
   isMatched: () => false
 };
 
-const wizardOverride: MetadataOverride<Component> = {
-  remove: {
-    imports: [StepperModule, DialogModule, ButtonModule, ToastModule, TooltipModule]
-  },
-  add: {
-    imports: [
-      CommonModule,
-      DialogStubComponent,
-      StepperStubComponent,
-      StepListStubComponent,
-      StepItemStubComponent,
-      StepStubComponent,
-      ToastStubComponent,
-      PTemplateStubDirective,
-      PButtonStubDirective,
-      PRippleStubDirective,
-      PTooltipStubDirective
-    ]
+const dialogMethods = ['show', 'showModal', 'close'] as const;
+const originalDialogMethods = dialogMethods.map((name) =>
+  Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, name)
+);
+
+beforeAll(() => {
+  for (const name of dialogMethods) {
+    Object.defineProperty(HTMLDialogElement.prototype, name, {
+      configurable: true,
+      value(this: HTMLDialogElement): void {
+        this.open = name !== 'close';
+      }
+    });
   }
-};
+});
+
+afterAll(() => {
+  dialogMethods.forEach((name, index) => {
+    const descriptor = originalDialogMethods[index];
+    if (descriptor) {
+      Object.defineProperty(HTMLDialogElement.prototype, name, descriptor);
+    } else {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, name);
+    }
+  });
+});
 
 describe('Unit Tests: WizardComponent', () => {
   let spectator: Spectator<WizardComponent>;
@@ -294,8 +143,7 @@ describe('Unit Tests: WizardComponent', () => {
     providers: [
       {provide: WidgetsConfigService, useValue: widgetsConfigServiceStub},
       {provide: BreakpointObserver, useValue: breakpointObserverStub}
-    ],
-    overrideComponents: [[WizardComponent, wizardOverride]]
+    ]
   });
   beforeEach(() => {
     spectator = createComponent();
@@ -315,13 +163,11 @@ describe('Unit Tests: WizardComponent', () => {
     wizard.allowFreeNavigation = true;
 
     const emitSpy = spyOn(wizard.indexChange, 'emit');
-    const toastSpy = spyOn(wizard.messageService, 'add');
 
     wizard.onStepperValueChange(2);
 
     expect(wizard.index).toBe(1);
     expect(emitSpy).toHaveBeenCalledWith(1);
-    expect(toastSpy).toHaveBeenCalled();
   });
 
   it('should ignore undefined stepper value', () => {
@@ -442,6 +288,56 @@ describe('Unit Tests: WizardComponent', () => {
 
     expect(activateCallback).not.toHaveBeenCalled();
   });
+
+  it('should use the last matching breakpoint and update the width after resize', () => {
+    let viewportWidth = 1000;
+    const isMatched = vi.spyOn(breakpointObserverStub, 'isMatched').mockImplementation((query) => {
+      const match = typeof query === 'string' ? /^\(max-width: (\d+)px\)$/.exec(query) : null;
+      return match !== null && viewportWidth <= Number(match[1]);
+    });
+    try {
+      wizard.breakpoints = {'1200px': '80vw', '800px': '95vw'};
+      wizard.isVisible = true;
+      spectator.detectChanges();
+      const dialog = spectator.query<HTMLDialogElement>('dialog')!;
+      expect(dialog.style.width).toBe('80vw');
+
+      viewportWidth = 600;
+      window.dispatchEvent(new Event('resize'));
+      spectator.detectChanges();
+      expect(dialog.style.width).toBe('95vw');
+
+      viewportWidth = 1400;
+      window.dispatchEvent(new Event('resize'));
+      spectator.detectChanges();
+      expect(dialog.style.width).toBe('50vw');
+    } finally {
+      isMatched.mockRestore();
+    }
+  });
+
+  it('should replace and dismiss the step notice after three seconds', () => {
+    vi.useFakeTimers();
+    try {
+      wizard.items = stepperItems;
+      wizard.isVisible = true;
+      wizard.allowFreeNavigation = true;
+      wizard.onStepperValueChange(2);
+      spectator.detectChanges();
+      expect(spectator.query('[role="status"]')?.textContent).toContain('Auswahl 2');
+
+      vi.advanceTimersByTime(2000);
+      wizard.onStepperValueChange(3);
+      vi.advanceTimersByTime(2000);
+      spectator.detectChanges();
+      expect(spectator.query('[role="status"]')?.textContent).toContain('Auswahl 3');
+      vi.advanceTimersByTime(1000);
+      spectator.detectChanges();
+      expect(spectator.query('[role="status"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 /**
@@ -489,6 +385,7 @@ function moveToLastStep(): void {
   for (let i = 0; i < contentChildren.length - 1; i++) {
     wizard.next();
   }
+  fixture.changeDetectorRef.markForCheck();
   fixture.detectChanges(false);
   expectLastStep();
 }
@@ -499,6 +396,7 @@ function moveToLastStep(): void {
 function setNextStepAvailable(): void {
   wizard.allowNext = true;
   expectNextStepIsAllowed(true);
+  fixture.changeDetectorRef.markForCheck();
   fixture.detectChanges(false);
 }
 
@@ -518,8 +416,7 @@ describe('Integration Tests: WizardComponent with Mock Parent', () => {
       provideRouter([]),
       {provide: WidgetsConfigService, useValue: widgetsConfigServiceStub},
       {provide: BreakpointObserver, useValue: breakpointObserverStub}
-    ],
-    overrideComponents: [[WizardComponent, wizardOverride]]
+    ]
   });
 
   /**
@@ -569,6 +466,7 @@ describe('Integration Tests: WizardComponent with Mock Parent', () => {
     const nextButton = getNativeElementAsHTMLElement(nextButtonDeclaration);
     expect(nextButton, 'Next button not found').not.toBeNull();
     nextButton!.click();
+    fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges(false);
   }
 
@@ -579,6 +477,7 @@ describe('Integration Tests: WizardComponent with Mock Parent', () => {
     const backButton = getNativeElementAsHTMLElement(backButtonDeclaration);
     expect(backButton, 'Back button not found').not.toBeNull();
     backButton!.click();
+    fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges(false);
   }
 
@@ -589,6 +488,7 @@ describe('Integration Tests: WizardComponent with Mock Parent', () => {
     const saveButton = getNativeElementAsHTMLElement(saveButtonDeclaration);
     expect(saveButton, 'Save button not found').not.toBeNull();
     saveButton!.click();
+    fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges(false);
   }
 
@@ -599,6 +499,7 @@ describe('Integration Tests: WizardComponent with Mock Parent', () => {
     const closeButton = getNativeElementAsHTMLElement(closeButtonDeclaration);
     expect(closeButton, 'Close button not found').not.toBeNull();
     closeButton!.click();
+    fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges(false);
   }
 
@@ -629,6 +530,7 @@ describe('Integration Tests: WizardComponent with Mock Parent', () => {
     spectator = createComponent();
     fixture = spectator.fixture;
     initGlobalVariables();
+    fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges();
   });
 
@@ -653,17 +555,113 @@ describe('Integration Tests: WizardComponent with Mock Parent', () => {
   it('should render disabled step labels with tooltip and screenreader text', () => {
     wizard.stepStates = [{}, {disabled: true, disabledTooltip: 'Bitte zuerst Pflichtfelder ausfuellen'}];
 
+    fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges();
 
     const stepLabels = spectator.queryAll<HTMLElement>('.isy-wizard-step-label');
     expect(stepLabels).toHaveLength(stepsNumber);
     expect(stepLabels[1].classList.contains('is-disabled')).toBe(true);
 
-    const stepTitles = spectator.queryAll<HTMLElement>('.p-step-title');
-    expect(stepTitles[1].classList.contains('is-disabled')).toBe(true);
-
     const srText = stepLabels[1].querySelector('.visually-hidden')?.textContent?.trim();
     expect(srText).toBe('wizard.aria.disabledStep. Bitte zuerst Pflichtfelder ausfuellen');
+    expect(spectator.queryAll<HTMLButtonElement>('.isy-wizard-step-button')[1].getAttribute('aria-disabled')).toBe(
+      'true'
+    );
+    expect(spectator.query('.isy-wizard-tooltip')?.textContent).toContain('Bitte zuerst Pflichtfelder ausfuellen');
+  });
+
+  it('keeps the kit title and labels connected to the native wizard controls', () => {
+    const dialog = spectator.query<HTMLDialogElement>('dialog')!;
+    const title = spectator.query<HTMLElement>('.isy-wizard-header h2')!;
+    const close = spectator.query<HTMLButtonElement>('.isy-wizard-close')!;
+    const next = spectator.query<HTMLButtonElement>('#next-button')!;
+
+    expect(dialog.getAttribute('aria-labelledby')).toBe(title.id);
+    expect(title).toHaveClass('kern-title--large');
+    expect(title).toHaveText('Wizard Title');
+    expect(close.querySelector('kern-icon .kern-icon--close')).toHaveAttribute('aria-hidden', 'true');
+    expect(next.querySelector('.kern-label')).toHaveText(wizard.labelNextButton);
+    expect(spectator.query('.isy-wizard-step-button .kern-label')).toHaveText('Auswahl 1');
+  });
+
+  it('should render progress and change it when a step is selected', () => {
+    wizard.allowFreeNavigation = true;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const progress = spectator.query<HTMLProgressElement>('progress')!;
+    expect([progress.value, progress.max]).toEqual([1, 3]);
+    expect(progress.closest('[aria-live="polite"]')).toBeTruthy();
+    spectator.queryAll<HTMLButtonElement>('.isy-wizard-step-button')[1].click();
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(progress.value).toBe(2);
+    expect(spectator.query('[aria-current="step"]')?.textContent).toContain('Auswahl 2');
+  });
+
+  it('should give different wizard instances distinct title and progress ids', () => {
+    const other = createComponent();
+    const ids = [spectator, other].map((instance) => {
+      const dialog = instance.query<HTMLDialogElement>('dialog')!;
+      const progress = instance.query<HTMLProgressElement>('progress')!;
+      expect(instance.query('label')?.getAttribute('for')).toBe(progress.id);
+      return [dialog.getAttribute('aria-labelledby'), progress.id];
+    });
+    expect(ids[0][0]).not.toBe(ids[1][0]);
+    expect(ids[0][1]).not.toBe(ids[1][1]);
+  });
+
+  it('should synchronize modal and nonmodal dialogs and external visibility', () => {
+    const dialog = spectator.query<HTMLDialogElement>('dialog')!;
+    const show = vi.spyOn(dialog, 'show');
+    const showModal = vi.spyOn(dialog, 'showModal');
+    const close = vi.spyOn(dialog, 'close');
+    expect(dialog.open).toBe(true);
+
+    wizard.modal = false;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(close).toHaveBeenCalled();
+    expect(show).toHaveBeenCalled();
+    expect(dialog.classList.contains('kern-dialog')).toBe(false);
+
+    wizard.modal = true;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(showModal).toHaveBeenCalled();
+    expect(dialog.classList.contains('kern-dialog')).toBe(true);
+
+    wizard.index = 2;
+    spectator.component.visible = false;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(dialog.open).toBe(false);
+    expect(wizard.index).toBe(0);
+  });
+
+  it('should honor closable for modal cancel and not intercept handled Escape events', () => {
+    const dialog = spectator.query<HTMLDialogElement>('dialog')!;
+    const visibilitySpy = spyOn(wizard.isVisibleChange, 'emit');
+    wizard.closable = false;
+    const cancel = new Event('cancel', {cancelable: true});
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(wizard.isVisible).toBe(true);
+    expect(visibilitySpy).not.toHaveBeenCalled();
+
+    wizard.closable = true;
+    wizard.modal = false;
+    const handled = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true});
+    handled.preventDefault();
+    dialog.dispatchEvent(handled);
+    expect(wizard.isVisible).toBe(true);
+    wizard.modal = true;
+    const nestedDialog = document.createElement('dialog');
+    dialog.append(nestedDialog);
+    nestedDialog.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+    expect(wizard.isVisible).toBe(true);
+    nestedDialog.remove();
+    dialog.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+    expect(visibilitySpy).toHaveBeenCalledWith(false);
   });
 
   it('should have expected width and height', () => {
@@ -935,8 +933,7 @@ describe('Integration Tests: WizardComponent with Custom Footer', () => {
       provideRouter([]),
       {provide: WidgetsConfigService, useValue: widgetsConfigServiceStub},
       {provide: BreakpointObserver, useValue: breakpointObserverStub}
-    ],
-    overrideComponents: [[WizardComponent, wizardOverride]]
+    ]
   });
 
   /**
@@ -947,6 +944,7 @@ describe('Integration Tests: WizardComponent with Custom Footer', () => {
     const button = spectator.query<HTMLButtonElement>(selector);
     expect(button, `Button not found: ${selector}`).not.toBeNull();
     button!.click();
+    spectator.fixture.changeDetectorRef.markForCheck();
     spectator.detectChanges();
   }
 
@@ -954,6 +952,7 @@ describe('Integration Tests: WizardComponent with Custom Footer', () => {
     spectator = createComponent();
     wizard = spectator.component.wizard;
     wizard.items = stepperItems;
+    spectator.fixture.changeDetectorRef.markForCheck();
     spectator.detectChanges();
   });
 
@@ -971,6 +970,7 @@ describe('Integration Tests: WizardComponent with Custom Footer', () => {
   it('should use the projected next action from the footer context', () => {
     const emitSpy = spyOn(wizard.indexChange, 'emit');
     spectator.component.allowNext = true;
+    spectator.fixture.changeDetectorRef.markForCheck();
     spectator.detectChanges();
 
     clickButton('#custom-next-button');
@@ -983,6 +983,7 @@ describe('Integration Tests: WizardComponent with Custom Footer', () => {
     const saveSpy = spyOn(wizard.savingChange, 'emit');
     spectator.component.allowNext = true;
     wizard.index = 2;
+    spectator.fixture.changeDetectorRef.markForCheck();
     spectator.detectChanges();
 
     clickButton('#custom-save-button');
@@ -1005,8 +1006,7 @@ describe('Accessibility Test: WizardComponent', () => {
   const mockConfigService = createSpyObject(WidgetsConfigService);
   const createComponent = createComponentFactory({
     component: TestComponent,
-    providers: [provideRouter([]), {provide: BreakpointObserver, useValue: breakpointObserverStub}],
-    overrideComponents: [[WizardComponent, wizardOverride]]
+    providers: [provideRouter([]), {provide: BreakpointObserver, useValue: breakpointObserverStub}]
   });
 
   beforeEach(() => {
@@ -1026,11 +1026,12 @@ describe('Accessibility Test: WizardComponent', () => {
     wizard = spectator.component.wizard;
     wizard.items = stepperItems;
     contentChildren = wizard.content!;
+    spectator.fixture.changeDetectorRef.markForCheck();
     spectator.detectChanges();
   });
 
   it('the dialog close icon should have an aria-label attribute with "Close"', () => {
-    const element = spectator.query('[role="dialog"] button[aria-label]') as HTMLElement;
+    const element = spectator.query('dialog button[aria-label]') as HTMLElement;
     expect(element.getAttribute('aria-label')).toBe('Close');
   });
 
@@ -1047,15 +1048,17 @@ describe('Accessibility Test: WizardComponent', () => {
 
   it('should display a toast message indicating the step change', () => {
     const newIndex = 1;
-    const toastSpy = spyOn(wizard.messageService, 'add');
     wizard.items = stepperItems;
 
     wizard.onActiveIndexChange(newIndex);
 
-    expect(toastSpy).toHaveBeenCalledWith({
-      severity: 'info',
-      summary: mockConfigService.getTranslation('wizard.toast.stepChanged'),
-      detail: stepperItems[newIndex].label
-    });
+    spectator.fixture.changeDetectorRef.markForCheck();
+    spectator.detectChanges();
+    const notice = spectator.query<HTMLElement>('[role="status"]');
+    expect(notice?.classList.contains('kern-alert--info')).toBe(true);
+    expect(notice?.textContent).toContain('Step changed');
+    expect(notice?.textContent).toContain(stepperItems[newIndex].label);
+    spectator.detectChanges();
+    expect(spectator.query('[role="status"]')).toBe(notice);
   });
 });

@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   EventEmitter,
+  HostListener,
   inject,
   Injector,
   Input,
@@ -13,16 +14,15 @@ import {
   booleanAttribute,
   ChangeDetectionStrategy
 } from '@angular/core';
+import {NgTemplateOutlet} from '@angular/common';
+import {RouterLink} from '@angular/router';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {MegaMenuItem} from 'primeng/api';
-import {ButtonModule} from 'primeng/button';
-import {MegaMenuModule} from 'primeng/megamenu';
-import {MessageModule} from 'primeng/message';
 import {UserInfo} from '../api/userinfo';
 import {BrowserSupportCheckResult, BrowserVersionService} from '../browser-support/browser-version.service';
 import {WidgetsConfigService} from '../i18n/widgets-config.service';
 import {SkipLinksComponent} from '../skip-links/skip-links.component';
-import {SkipTarget} from './model/model';
+import {HauptnavigationItem, HauptnavigationLink, SkipTarget} from './model/model';
+import {KernAlert, KernBody, KernIcon, KernLabel, KernTitle} from '@kern-ux-annex/kern-angular-kit';
 
 /**
  * The Anwendungsrahmen that contains general, application independent elements as logos or navigation bars.
@@ -71,13 +71,13 @@ import {SkipTarget} from './model/model';
   templateUrl: './hauptfenster.component.html',
   styleUrls: ['./hauptfenster.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ButtonModule, MegaMenuModule, SkipLinksComponent, MessageModule]
+  imports: [NgTemplateOutlet, RouterLink, SkipLinksComponent, KernAlert, KernBody, KernIcon, KernLabel, KernTitle]
 })
 export class HauptfensterComponent implements OnInit {
   /**
    * Items to be shown in the main menu bar.
    */
-  @Input() items: MegaMenuItem[] = [];
+  @Input() items: HauptnavigationItem[] = [];
 
   /**
    * Contains information about the user as the name to be displayed.
@@ -193,6 +193,8 @@ export class HauptfensterComponent implements OnInit {
 
   protected unsupportedBrowserMessage = '';
 
+  protected openNavigationIndex: number | null = null;
+
   private browserSupportResult?: BrowserSupportCheckResult;
 
   private readonly browserVersionService = inject(BrowserVersionService);
@@ -200,6 +202,49 @@ export class HauptfensterComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly injector = inject(Injector);
+
+  protected toggleNavigation(item: HauptnavigationItem, index: number, event: MouseEvent): void {
+    (item as {command?: (event: MouseEvent) => void}).command?.(event);
+    this.openNavigationIndex = this.openNavigationIndex === index ? null : index;
+  }
+
+  protected closeNavigation(event: Event, button: HTMLButtonElement): void {
+    if (this.openNavigationIndex === null) {
+      return;
+    }
+    event.stopPropagation();
+    this.openNavigationIndex = null;
+    button.focus();
+  }
+
+  protected activateNavigationItem(item: HauptnavigationLink, event: MouseEvent, trigger?: HTMLButtonElement): void {
+    (item as {command?: (event: MouseEvent) => void}).command?.(event);
+    this.openNavigationIndex = null;
+    const navigationTarget = item as {routerLink?: unknown; url?: string};
+    if (navigationTarget.routerLink == null && !navigationTarget.url) {
+      trigger?.focus();
+    }
+  }
+
+  protected onNavigationFocusOut(event: FocusEvent): void {
+    const navigation = event.currentTarget;
+    if (
+      navigation instanceof HTMLElement &&
+      !(event.relatedTarget instanceof Node && navigation.contains(event.relatedTarget))
+    ) {
+      this.openNavigationIndex = null;
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: MouseEvent): void {
+    const host = this.hostElement.nativeElement;
+    if (event.target instanceof Node && !host.querySelector('nav.isy-hauptnavigation')?.contains(event.target)) {
+      this.openNavigationIndex = null;
+    }
+  }
+
+  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
 
   ngOnInit(): void {
     if (!this.checkBrowserVersion) {

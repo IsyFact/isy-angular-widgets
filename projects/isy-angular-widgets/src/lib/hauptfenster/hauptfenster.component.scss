@@ -8,8 +8,6 @@ $responsive-breakpoint: 1024px;
 .isy-hauptfenster {
   border-top: 10px solid var(--isyfact-hauptfenster-background);
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
 }
 
 .isy-hauptfenster-titelzeile {
@@ -37,22 +35,110 @@ $responsive-breakpoint: 1024px;
   padding-top: var(--isyfact-space-xs);
 }
 
-:host ::ng-deep .isy-hauptfenster-browser-warning {
-  border-radius: 0;
-  justify-content: center;
+.sidebar-nav-title {
+  font-weight: 700;
+}
+
+.isy-hauptfenster-browser-warning {
   position: sticky;
   top: 0;
   width: 100%;
-  padding: var(--isyfact-space-md) var(--isyfact-space-sm);
   z-index: 1000;
 }
 
-:host ::ng-deep {
-  .p-megamenu {
-    .p-menuitem-text {
-      color: var(--p-surface-900);
-    }
-  }
+:host ::ng-deep .isy-hauptfenster-browser-warning .kern-alert {
+  border-radius: 0;
+  padding: var(--isyfact-space-md) var(--isyfact-space-sm);
+}
+
+.isy-hauptnavigation {
+  position: relative;
+  z-index: 10;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #94a3b8;
+  background: #fff;
+  color: #0f172a;
+}
+
+.isy-hauptnavigation-items,
+.isy-hauptnavigation-group-items {
+  list-style: none;
+}
+
+.isy-hauptnavigation-item {
+  padding: 0;
+}
+
+.isy-hauptnavigation-item > button,
+.isy-hauptnavigation-link {
+  min-height: 44px;
+  padding: 0.875rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.isy-hauptnavigation .kern-label {
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+
+.isy-hauptnavigation .kern-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  min-width: 0;
+  min-height: 0;
+  background-color: currentColor;
+}
+
+.isy-hauptnavigation-item > button:not(:disabled):hover,
+.isy-hauptnavigation-item > button[aria-expanded='true'],
+:is(a, button).isy-hauptnavigation-link:not(:disabled):hover {
+  background: #0055b9;
+  color: #fff;
+}
+
+.isy-hauptnavigation button:disabled {
+  opacity: 0.6;
+}
+
+.isy-hauptnavigation :is(button, a):focus-visible {
+  outline: 2px solid #0055b9;
+  outline-offset: 2px;
+}
+
+.isy-hauptnavigation-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  max-height: 70vh;
+  padding: 0.5rem;
+  background: #fff;
+  border: 1px solid #94a3b8;
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 10%),
+    0 2px 4px -2px rgb(0 0 0 / 10%);
+}
+
+.isy-hauptnavigation-group .kern-title {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.isy-hauptnavigation-group .isy-hauptnavigation-link {
+  width: 100%;
 }
 
 @container (max-width: #{$responsive-breakpoint}) {
@@ -99,8 +185,4 @@ $responsive-breakpoint: 1024px;
   .dont-print {
     display: none;
   }
-}
-
-nav {
-  z-index: 10;
 }

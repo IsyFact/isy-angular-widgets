@@ -1,12 +1,22 @@
 {
   "isyAngularWidgets": {
+    "incompleteDate": {
+      "label": "Date",
+      "day": "Day",
+      "month": "Month",
+      "year": "Year",
+      "hint": "Example: 17 3 2015. Enter x or 0 for unknown parts of the date."
+    },
     "wizard": {
       "back": "Back",
       "next": "Next",
       "save": "Save",
       "close": "Close",
+      "progress": "Step {{current}} of {{total}}",
+      "navigation": "Steps",
       "aria": {
-        "close": "Close"
+        "close": "Close",
+        "disabledStep": "Step disabled"
       },
       "toast": {
         "stepChanged": "Step changed"

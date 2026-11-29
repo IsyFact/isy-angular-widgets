@@ -1,7 +1,46 @@
-:host ::ng-deep {
-  @media screen and (max-width: 320px) {
-    .input-char-picker-dialog .p-dialog-content {
-      padding: 1rem;
-    }
+.input-char-picker-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  max-width: 95vw;
+  max-height: 90vh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--kern-color-layout-border-contextual, #6e7597);
+  border-radius: var(--kern-metric-border-radius-large, 8px);
+  background: var(--kern-color-layout-background-default-contextual, #fff);
+  overflow: auto;
+}
+
+.input-char-picker-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.input-char-picker-dialog.resizable {
+  resize: both;
+}
+
+.input-char-picker-header {
+  flex: 0 0 auto;
+}
+
+.input-char-picker-header.draggable {
+  cursor: move;
+}
+
+.input-char-picker-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.input-char-picker-body > isy-input-char-dialog {
+  flex: 1 1 auto;
+}
+
+@media screen and (max-width: 480px) {
+  .input-char-picker-body {
+    padding: 1rem;
   }
 }

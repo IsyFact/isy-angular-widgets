@@ -61,6 +61,13 @@ describe('Unit tests: WidgetsConfigService', () => {
     expect(spectator.service.getTranslation('wizard.close')).toEqual('Schließen');
   });
 
+  it('should preserve nested wizard accessibility translations when partially updated', () => {
+    spectator.service.setTranslation({wizard: {aria: {close: 'Close'}}});
+    expect(spectator.service.getTranslation('wizard.aria.close')).toBe('Close');
+    expect(spectator.service.getTranslation('wizard.aria.disabledStep')).toBe('Schritt deaktiviert');
+    expect(spectator.service.getTranslation('wizard.progress', {current: 2, total: 3})).toBe('Schritt 2 von 3');
+  });
+
   it('should preserve the Seitentoolbar translation when another translation is updated', () => {
     spectator.service.setTranslation({
       wizard: {
@@ -100,7 +107,11 @@ describe('Unit tests: WidgetsConfigService', () => {
         back: 'Back',
         next: 'Weiter',
         save: 'Speichern',
-        close: 'Schließen'
+        close: 'Schließen',
+        progress: 'Schritt {{current}} von {{total}}',
+        navigation: 'Schritte',
+        aria: {close: 'Schließen', disabledStep: 'Schritt deaktiviert'},
+        toast: {stepChanged: 'Schritt geändert'}
       },
       inputChar: {
         title: 'Sonderzeichenpicker',
@@ -135,6 +146,12 @@ describe('Unit tests: WidgetsConfigService', () => {
       formWrapper: {
         required: 'Pflichtfeld',
         invalid: 'Ungültige Eingabe'
+      },
+      incompleteDate: {
+        label: 'Datum',
+        day: 'Tag',
+        month: 'Monat',
+        year: 'Jahr'
       },
       seitentoolbar: {
         back: 'Zurück zur Übersicht'

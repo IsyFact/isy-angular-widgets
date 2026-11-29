@@ -1,31 +1,38 @@
 import {
   AfterContentInit,
+  afterRenderEffect,
   Component,
   ContentChild,
   ContentChildren,
   EventEmitter,
+  ElementRef,
+  HostListener,
   inject,
   Input,
   OnChanges,
   OnInit,
+  OnDestroy,
   Output,
   QueryList,
   SimpleChanges,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  signal,
+  viewChild
 } from '@angular/core';
 import {BreakpointObserver} from '@angular/cdk/layout';
+import {CdkDrag, CdkDragHandle} from '@angular/cdk/drag-drop';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {MenuItem, MessageService} from 'primeng/api';
 import {WizardDirective} from '../../directives/wizard.directive';
 import {WizardFooterDirective} from '../../directives/wizard-footer.directive';
 import {WidgetsConfigService} from '../../../i18n/widgets-config.service';
 import {CommonModule} from '@angular/common';
-import {StepperModule} from 'primeng/stepper';
-import {DialogModule} from 'primeng/dialog';
-import {ButtonModule} from 'primeng/button';
-import {ToastModule} from 'primeng/toast';
-import {TooltipModule} from 'primeng/tooltip';
+import {KernAlert, KernIcon, KernLabel, KernProgress, KernTitle} from '@kern-ux-annex/kern-angular-kit';
 import {map} from 'rxjs';
+
+export interface WizardStepItem {
+  label?: string;
+  disabled?: boolean;
+}
 
 export interface WizardStepState {
   /**
@@ -72,6 +79,8 @@ const defaultWidth = 50;
  */
 const defaultHeight = 30;
 const VERTICAL_STEPPER_MEDIA_QUERY = '(max-width: 320px)';
+const STEP_NOTICE_DURATION = 3000;
+let nextWizardId = 0;
 
 /**
  * A wizard that guides the user step by step through series of forms.
@@ -82,12 +91,49 @@ const VERTICAL_STEPPER_MEDIA_QUERY = '(max-width: 320px)';
   selector: 'isy-wizard',
   templateUrl: './wizard.component.html',
   styleUrls: ['./wizard.component.scss'],
-  imports: [CommonModule, StepperModule, DialogModule, ButtonModule, ToastModule, TooltipModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  providers: [MessageService]
+  imports: [CommonModule, CdkDrag, CdkDragHandle, KernAlert, KernIcon, KernLabel, KernProgress, KernTitle],
+  changeDetection: ChangeDetectionStrategy.Eager
 })
-export class WizardComponent implements OnInit, AfterContentInit, OnChanges {
+export class WizardComponent implements OnInit, AfterContentInit, OnChanges, OnDestroy {
   private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly drag = viewChild(CdkDrag);
+  private readonly visibleState = signal(false);
+  private readonly modalState = signal(true);
+  private readonly viewportVersion = signal(0);
+  private openModal?: boolean;
+  private noticeTimer?: ReturnType<typeof setTimeout>;
+  protected readonly wizardId = `isy-wizard-${nextWizardId++}`;
+  protected readonly stepNotice = signal<{summary: string; detail: string} | undefined>(undefined);
+
+  constructor() {
+    afterRenderEffect({
+      mixedReadWrite: () => {
+        const dialog = this.dialog()?.nativeElement;
+        const visible = this.visibleState();
+        const modal = this.modalState();
+        if (!dialog) {
+          return;
+        }
+        if (!visible) {
+          this.closeNativeDialog();
+          return;
+        }
+        if (dialog.open && this.openModal !== modal) {
+          dialog.close();
+        }
+        if (!dialog.open) {
+          this.drag()?.reset();
+          if (modal) {
+            dialog.showModal();
+          } else {
+            dialog.show();
+          }
+          this.openModal = modal;
+        }
+      }
+    });
+  }
 
   protected readonly isVerticalStepper = toSignal(
     this.breakpointObserver.observe(VERTICAL_STEPPER_MEDIA_QUERY).pipe(map(({matches}) => matches)),
@@ -123,8 +169,15 @@ export class WizardComponent implements OnInit, AfterContentInit, OnChanges {
 
   /**
    * Determines whether the wizard is visible
+   * @returns Current visibility.
    */
-  @Input() isVisible: boolean = false;
+  @Input()
+  get isVisible(): boolean {
+    return this.visibleState();
+  }
+  set isVisible(value: boolean) {
+    this.visibleState.set(value);
+  }
 
   /**
    * Determines whether the wizard is draggable
@@ -138,8 +191,15 @@ export class WizardComponent implements OnInit, AfterContentInit, OnChanges {
 
   /**
    * Determines if the modal behind the wizard dialog is displayed
+   * @returns Current modal state.
    */
-  @Input() modal: boolean = true;
+  @Input()
+  get modal(): boolean {
+    return this.modalState();
+  }
+  set modal(value: boolean) {
+    this.modalState.set(value);
+  }
 
   /**
    * A title to show
@@ -194,7 +254,7 @@ export class WizardComponent implements OnInit, AfterContentInit, OnChanges {
   @Input() index: number = 0;
 
   /**
-   * Breakpoint for PrimeNg dialog responsiveness
+   * Dialog widths by maximum viewport width.
    */
   @Input() breakpoints: {[key: string]: string} = {
     '3840px': '95vw',
@@ -237,17 +297,31 @@ export class WizardComponent implements OnInit, AfterContentInit, OnChanges {
   /**
    * Stores the items of the wizard
    */
-  items: MenuItem[] = [];
+  items: WizardStepItem[] = [];
 
   /**
    * A service used to translate labels within the widgets library.
    */
   configService = inject(WidgetsConfigService);
 
-  readonly messageService = inject(MessageService);
-
   get stepCount(): number {
     return this.items.length;
+  }
+
+  get dialogWidth(): string {
+    this.viewportVersion();
+    let result = `${this.width}vw`;
+    for (const [breakpoint, width] of Object.entries(this.breakpoints)) {
+      if (this.breakpointObserver.isMatched(`(max-width: ${breakpoint})`)) {
+        result = width;
+      }
+    }
+    return result;
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.viewportVersion.update((version) => version + 1);
   }
 
   get isFirstStep(): boolean {
@@ -324,6 +398,13 @@ export class WizardComponent implements OnInit, AfterContentInit, OnChanges {
     }
   }
 
+  ngOnDestroy(): void {
+    this.closeNativeDialog();
+    if (this.noticeTimer) {
+      clearTimeout(this.noticeTimer);
+    }
+  }
+
   /**
    * Moves the wizard to the next position
    */
@@ -345,7 +426,37 @@ export class WizardComponent implements OnInit, AfterContentInit, OnChanges {
    */
   closeDialog(): void {
     this.resetWizard();
+    this.closeNativeDialog();
     this.close();
+  }
+
+  onDialogCancel(event: Event): void {
+    event.preventDefault();
+    if (this.closable) {
+      this.closeDialog();
+    }
+  }
+
+  onDialogKeydown(event: KeyboardEvent): void {
+    if (
+      !event.defaultPrevented &&
+      event.key === 'Escape' &&
+      event.target instanceof Element &&
+      event.target.closest('dialog') === event.currentTarget
+    ) {
+      event.preventDefault();
+      if (this.closable) {
+        this.closeDialog();
+      }
+    }
+  }
+
+  private closeNativeDialog(): void {
+    const dialog = this.dialog()?.nativeElement;
+    if (dialog?.open) {
+      dialog.close();
+    }
+    this.openModal = undefined;
   }
 
   /**
@@ -386,11 +497,14 @@ export class WizardComponent implements OnInit, AfterContentInit, OnChanges {
 
     const label = this.items[event]?.label ?? '';
 
-    this.messageService.add({
-      severity: 'info',
+    this.stepNotice.set({
       summary: this.configService.getTranslation('wizard.toast.stepChanged'),
       detail: label
     });
+    if (this.noticeTimer) {
+      clearTimeout(this.noticeTimer);
+    }
+    this.noticeTimer = setTimeout(() => this.stepNotice.set(undefined), STEP_NOTICE_DURATION);
   }
 
   onStepperValueChange(stepValue: number | undefined): void {

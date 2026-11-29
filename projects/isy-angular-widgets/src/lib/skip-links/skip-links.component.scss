@@ -5,15 +5,16 @@
   z-index: 1000;
 }
 
-.skip-link {
+:host ::ng-deep .skip-link > a {
   position: absolute;
+  display: block;
   min-width: 250px;
   text-align: center;
   left: 0;
   top: -40px;
-  background-color: var(--p-primary-color);
-  color: #fff;
-  padding: var(--isyfact-space-sm) var(--isyfact-space-md);
+  background-color: var(--kern-color-action-default-contextual, #2044aa);
+  color: var(--kern-color-action-on-default-contextual, #fff);
+  padding: var(--kern-metric-space-small, 8px) var(--kern-metric-space-default, 16px);
   text-decoration: none;
   font-size: 1rem;
   z-index: 1001;
@@ -23,7 +24,18 @@
   opacity: 0;
 }
 
-.skip-link:focus {
-  top: 0;
+:host ::ng-deep .skip-link > a.kern-link:focus {
+  position: absolute;
+  top: 8px;
+  left: 8px;
   opacity: 1;
+  z-index: 1001;
+  outline: 4px solid var(--kern-color-action-focus-default-contextual, #454b6b);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .skip-link > a {
+    transition: none;
+  }
 }

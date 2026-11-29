@@ -7,11 +7,16 @@
  This approach allows for specific customizations while preserving the updatability of the standard theme.
 */
 
+// Override KERN's unlayered Fira Sans defaults with the IsyFact typography.
+:root {
+  font-family: #{vars.$fontFamily};
+  --p-font-family: #{vars.$fontFamily};
+  --kern-typography-font-family-default: #{vars.$fontFamily};
+  --kern-component-kopfzeile-font-family: #{vars.$fontFamily};
+}
+
 @layer isyfact-theme {
   :root {
-    //global
-    font-family: #{vars.$fontFamily};
-    --p-font-family: #{vars.$fontFamily};
     --p-primary-color: #{vars.$isyfactPrimaryColor};
     --p-primary-hover-color: #{vars.$themeDark};
     --p-primary-active-color: #{vars.$isyfactPrimaryColor};

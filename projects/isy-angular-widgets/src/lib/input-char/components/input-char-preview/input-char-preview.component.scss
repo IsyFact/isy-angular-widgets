@@ -18,16 +18,17 @@ $letters-preview-width: 30%;
 }
 
 #sans-letter {
-  font-family: var(--p-font-family);
+  font-family: var(--kern-typography-font-family-default, sans-serif);
 }
 
 #letters-preview {
-  border-bottom: $dot-thickness var(--p-text-color) dotted;
-  border-top: $dot-thickness var(--p-text-color) dotted;
+  border-bottom: $dot-thickness var(--kern-color-layout-text-default-contextual, #131525) dotted;
+  border-top: $dot-thickness var(--kern-color-layout-text-default-contextual, #131525) dotted;
   width: $letters-preview-width;
 
   .letter {
     font-size: $letter-size;
+    text-align: center;
     white-space: pre;
   }
 }
@@ -35,6 +36,11 @@ $letters-preview-width: 30%;
 #letter-information-preview {
   padding-left: var(--isyfact-space-sm);
   width: calc(100% - $letters-preview-width);
+
+  p {
+    font-weight: 700;
+    border-radius: var(--kern-metric-border-radius-default, 4px);
+  }
 
   @media screen and (max-width: 700px) {
     padding: var(--isyfact-space-sm) var(--isyfact-space-sm) 0 0;

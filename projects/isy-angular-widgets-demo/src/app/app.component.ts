@@ -14,7 +14,7 @@ import {UserInfoPublicService} from './core/user/userInfoPublicService';
 import {applicationMenu} from './application-menu';
 import {navigationMenu} from './navigation-menu';
 import {Subscription, filter} from 'rxjs';
-import {MegaMenuItem, MenuItem, MessageService, Translation} from 'primeng/api';
+import {MenuItem, MessageService, Translation} from 'primeng/api';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {MenuTranslationService} from './shared/services/menu-translation.service';
 import {WidgetsTranslation} from '@isy-angular-widgets/i18n/widgets-translation';
@@ -28,7 +28,7 @@ import {FormsModule} from '@angular/forms';
 import {SelectModule} from 'primeng/select';
 import {ToastModule} from 'primeng/toast';
 import {ButtonModule} from 'primeng/button';
-import {HauptfensterComponent, SeitentoolbarComponent} from '@isy-angular-widgets/public-api';
+import {HauptfensterComponent, HauptnavigationItem, SeitentoolbarComponent} from '@isy-angular-widgets/public-api';
 import {PanelMenuModule} from 'primeng/panelmenu';
 
 @Component({
@@ -51,7 +51,7 @@ import {PanelMenuModule} from 'primeng/panelmenu';
   providers: [MessageService]
 })
 export class AppComponent implements OnInit, OnDestroy {
-  items: MegaMenuItem[] = [];
+  items: HauptnavigationItem[] = [];
   sidebarItems: MenuItem[] = [];
   userInfo: UserInfo = {};
   primeNGI18nSubscription: Subscription;
@@ -181,7 +181,7 @@ export class AppComponent implements OnInit, OnDestroy {
     // eslint-disable-next-line @typescript-eslint/no-misused-promises
     this.translate.onLangChange.subscribe(async () => {
       this.sidebarItems = await this.menuTranslationService.translateMenuItems(navigationMenu);
-      this.items = await this.menuTranslationService.translateMegaMenuItems(applicationMenu);
+      this.items = await this.menuTranslationService.translateHauptnavigationItems(applicationMenu);
       this.setupSkipLinks();
     });
   }

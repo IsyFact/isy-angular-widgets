@@ -313,6 +313,40 @@ describe('FormWrapperComponent', () => {
   });
 
   describe('error message behavior', () => {
+    it('renders the KERN error state and removes it when the control becomes valid', () => {
+      spectator = createComponent({props: createRequiredProps()});
+      spectator.component.control.markAsTouched();
+      spectator.detectChanges();
+
+      expect(spectator.query('.kern-form-input--error')).toExist();
+      expect(spectator.query('#requiredField-error')).toHaveAttribute('role', 'alert');
+      expect(spectator.query('kern-input-error')).toExist();
+      expect(spectator.query('#requiredField-error.kern-error .kern-icon--danger')).toHaveAttribute(
+        'aria-hidden',
+        'true'
+      );
+      expect(spectator.query('#requiredField-error .kern-body')).toHaveText('Field is required');
+      expect(spectator.query('p-message')).not.toExist();
+
+      spectator.component.control.setValue('valid');
+      spectator.detectChanges();
+      expect(spectator.query('.kern-form-input--error')).not.toExist();
+      expect(spectator.query('#requiredField-error')).not.toExist();
+    });
+
+    it('updates the kit error ID and message when the wrapper inputs change', () => {
+      spectator = createComponent({props: createRequiredProps()});
+      spectator.component.control.markAsTouched();
+      spectator.detectChanges();
+
+      spectator.setInput({fieldId: 'updatedField', validationMessages: {required: 'Updated message'}});
+      expect(spectator.query('#requiredField-error')).not.toExist();
+      expect(spectator.query('#updatedField-error')).toHaveText('Updated message');
+      expect(spectator.query('#updatedField-error')).toHaveAttribute('role', 'alert');
+      expect(spectator.query('label')).toHaveAttribute('for', 'updatedField');
+      expect(spectator.query('label')).toHaveClass('kern-label');
+    });
+
     it('should display the correct error message for validation failure', () => {
       spectator = createComponent({props: createRequiredProps()});
 
@@ -505,6 +539,66 @@ describe('FormWrapperComponent', () => {
 
       expect(spectator.component.labelOptionClass).toBe(expected);
     });
+  });
+});
+
+describe('FormWrapperComponent multiple fields', () => {
+  const createHost = createHostFactory({
+    component: FormWrapperComponent,
+    imports: [ReactiveFormsModule, FormWrapperFieldDirective]
+  });
+
+  it('keeps label, hint and error associations independent and follows required validators', async () => {
+    const first = new FormControl('', Validators.required);
+    const second = new FormControl('');
+    const host = createHost(
+      `<isy-form-wrapper label="First" fieldId="first" describedbyId="first-hint" [control]="first"
+          [validationMessages]="{required: 'First is required'}">
+        <span isyFormWrapperLabel>Extra</span>
+        <input isyFormWrapperField [formControl]="first">
+        <span id="first-hint">Help</span>
+      </isy-form-wrapper>
+      <isy-form-wrapper label="Second" fieldId="second" [control]="second">
+        <input isyFormWrapperField [formControl]="second">
+      </isy-form-wrapper>`,
+      {hostProps: {first, second}}
+    );
+    await host.fixture.whenStable();
+    host.detectChanges();
+
+    const root: HTMLElement = host.fixture.nativeElement;
+    const fields = root.querySelectorAll<HTMLInputElement>('input');
+    const labels = root.querySelectorAll<HTMLLabelElement>('label');
+    expect(fields[0].labels?.item(0)).toBe(labels[0]);
+    expect(fields[1].labels?.item(0)).toBe(labels[1]);
+    expect(labels[0].textContent).not.toContain('Extra');
+    expect(fields[0]).toHaveAttribute('aria-describedby', 'first-hint');
+    expect(fields[0]).toHaveAttribute('aria-required', 'true');
+    expect(fields[1]).not.toHaveAttribute('aria-required');
+    expect(labels[0].querySelector('[aria-hidden="true"]')).toHaveText('*');
+    expect(labels[1].querySelector('[aria-hidden="true"]')).toBeNull();
+
+    first.markAsTouched();
+    second.addValidators(Validators.required);
+    second.updateValueAndValidity();
+    second.markAsTouched();
+    host.detectChanges();
+    await host.fixture.whenStable();
+    host.detectChanges();
+
+    expect(fields[0]).toHaveAttribute('aria-describedby', 'first-hint first-error');
+    expect(fields[1]).toHaveAttribute('aria-describedby', 'second-error');
+    expect(fields[1]).toHaveAttribute('aria-required', 'true');
+    expect(labels[1].querySelector('[aria-hidden="true"]')).toHaveText('*');
+    const ids = Array.from(root.querySelectorAll<HTMLElement>('[id]'), (element) => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    second.removeValidators(Validators.required);
+    second.updateValueAndValidity();
+    host.detectChanges();
+    expect(labels[1].querySelector('[aria-hidden="true"]')).toBeNull();
+    expect(fields[1]).not.toHaveAttribute('aria-describedby');
+    expect(fields[1]).not.toHaveAttribute('aria-required');
   });
 });
 
@@ -768,6 +862,7 @@ describe('FormWrapperComponent A11y integration - fallback path', () => {
   it('should set the projected field id via fallback lookup', () => {
     const input = spectator.query('input');
     expect(input).toHaveAttribute('id', 'fallbackField');
+    expect(input).toHaveAttribute('aria-required', 'true');
   });
 
   it('should set aria-describedby via fallback lookup when describedbyId is provided', async () => {

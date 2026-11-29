@@ -1,6 +1,6 @@
-<div class="flex flex-col gap-2" [ngClass]="labelOptionClass">
-  <div class="label-region">
-    <label [attr.id]="computedLabelId" [attr.for]="fieldId" class="label" [ngClass]="labelFilledClass">
+<div class="kern-form-input" [class.kern-form-input--error]="showError" [ngClass]="labelOptionClass">
+  <div class="label-region kern-flex kern-align-items-center kern-gap-sm kern-mb-sm">
+    <label kernLabel [attr.id]="computedLabelId" [attr.for]="fieldId" class="label" [ngClass]="labelFilledClass">
       {{ label }}
 
       @if (required) {
@@ -11,15 +11,13 @@
     <span class="label-content"><ng-content select="[isyFormWrapperLabel]"></ng-content></span>
   </div>
 
-  <div class="flex-container" data-form-wrapper-field-container>
+  <div class="flex-container kern-w-full" data-form-wrapper-field-container>
     <ng-content></ng-content>
   </div>
 
   @if (showError) {
-    <div [attr.id]="errorId">
-      <p-message severity="error" variant="simple">
-        {{ errorMessage }}
-      </p-message>
-    </div>
+    @if (errorMessage; as message) {
+      <kern-input-error [effectiveId]="fieldId" [text]="message" />
+    }
   }
 </div>

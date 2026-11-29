@@ -1,7 +1,5 @@
-.label-region {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.label-region .kern-label {
+  margin-bottom: 0;
 }
 
 .label-content:empty {
@@ -14,14 +12,19 @@
 
 :host ::ng-deep .ifta input,
 :host ::ng-deep .ifta textarea {
-  padding-top: var(--isyfact-iftalabel-input-padding-top);
+  padding-top: var(--isyfact-iftalabel-input-padding-top, 1.5rem);
 }
 
 .ifta .label-region {
   position: absolute;
   top: 2px;
   left: 13px;
-  pointer-events: none;
+  z-index: 1;
+  margin-bottom: 0;
+}
+
+.ifta.kern-form-input--error .label-region {
+  left: calc(13px + var(--kern-metric-space-default, 16px));
 }
 
 .ifta .label-content {

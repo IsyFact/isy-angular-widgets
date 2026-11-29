@@ -41,6 +41,10 @@ class FakeCustomFieldAdapterDirective implements FormWrapperFieldAdapter {
     this.setOrRemoveAttribute('aria-errormessage', value);
   }
 
+  setAriaRequired(value: 'true' | null): void {
+    this.setOrRemoveAttribute('aria-required', value);
+  }
+
   private setOrRemoveAttribute(name: string, value: string | null): void {
     if (value) {
       this.elementRef.nativeElement.setAttribute(name, value);
@@ -95,6 +99,7 @@ describe('FormWrapperComponent custom adapter integration', () => {
 
     expect(customField).toHaveAttribute('id', 'customField');
     expect(customField).toHaveAttribute('aria-describedby', 'hint-id');
+    expect(customField).toHaveAttribute('aria-required', 'true');
     expect(customField).not.toHaveAttribute('aria-invalid');
     expect(customField).not.toHaveAttribute('aria-errormessage');
   });

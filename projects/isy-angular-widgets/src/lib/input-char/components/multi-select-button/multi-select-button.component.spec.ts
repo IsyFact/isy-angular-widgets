@@ -1,8 +1,5 @@
 import {MultiSelectButtonComponent} from './multi-select-button.component';
 import {createComponentFactory, Spectator} from '@ngneat/spectator/vitest';
-import {AccordionModule} from 'primeng/accordion';
-import {SelectButton, SelectButtonModule} from 'primeng/selectbutton';
-import {FormsModule} from '@angular/forms';
 import sonderzeichenliste from '../../sonderzeichenliste.json';
 import {
   InputCharData,
@@ -44,7 +41,6 @@ const props = {
 describe('Unit Tests: MultiSelectButtonComponent', () => {
   const createComponent = createComponentFactory({
     component: MultiSelectButtonComponent,
-    imports: [AccordionModule, SelectButtonModule, FormsModule],
     detectChanges: false
   });
 
@@ -83,6 +79,9 @@ describe('Unit Tests: MultiSelectButtonComponent', () => {
     expect(component.allOptions).not.toBe(previousAllOptions);
     expect(component.allOptions[0].label).toBe('Alle');
     expect(component.allOptionsModel).toEqual(component.allOptions[0]);
+    expect(spectator.query('.all-selectbutton .kern-label')).toHaveText('Alle');
+    expect(spectator.query('.all-selectbutton')).toHaveAttribute('aria-pressed', 'true');
+    expect(spectator.query('.input-char-filter-header .kern-title')).toHaveText('Base');
   });
 
   it('should always have the correct value when clicking through multiple selections', () => {
@@ -162,12 +161,12 @@ describe('Unit Tests: MultiSelectButtonComponent', () => {
   });
 
   it('should have undefined value after all button click', () => {
-    const allSelectButton = spectator.debugElement.query(By.directive(SelectButton)).componentInstance as SelectButton;
+    const allSelectButton = spectator.query('.all-selectbutton') as HTMLButtonElement;
 
     component.writeValue({group: 'baseChars', value: 'A'});
     render();
 
-    allSelectButton.onChange.emit();
+    allSelectButton.click();
     render();
 
     expect(component.value).toBeUndefined();
@@ -220,8 +219,7 @@ describe('Unit Tests: MultiSelectButtonComponent', () => {
 
 describe('Integration Tests: MultiSelectButtonComponent', () => {
   const createComponent = createComponentFactory({
-    component: MultiSelectButtonComponent,
-    imports: [SelectButtonModule, AccordionModule, FormsModule]
+    component: MultiSelectButtonComponent
   });
 
   beforeEach(() => {
@@ -233,7 +231,7 @@ describe('Integration Tests: MultiSelectButtonComponent', () => {
 
   const selectOption = (groupClass: string, value: string): void => {
     const selectButton = fixture.debugElement
-      .queryAll(By.css(`${groupClass} p-togglebutton`))
+      .queryAll(By.css(`${groupClass} [data-filter-value]`))
       .find((elem) => (elem.nativeElement.textContent ?? '').trim() === value)?.nativeElement as HTMLElement;
 
     expect(selectButton).toBeTruthy();
@@ -280,14 +278,40 @@ describe('Integration Tests: MultiSelectButtonComponent', () => {
   });
 
   it('should order the accordions according to input', () => {
-    const accordionHeaders = spectator.queryAll('p-accordion p-accordion-panel p-accordion-header');
+    const accordionHeaders = spectator.queryAll('.input-char-filter-header');
 
     expect(accordionHeaders[0].textContent).toContain(inputData.baseChars.label);
     expect(accordionHeaders[1].textContent).toContain(inputData.groups.label);
   });
 
+  it('expands one filter group and exposes its selected value', () => {
+    const headers = spectator.queryAll('.input-char-filter-header');
+    headers[0].click();
+    fixture.detectChanges();
+    expect(headers[0].getAttribute('aria-expanded')).toBe('true');
+    expect(spectator.query('.charset-selectbutton-0')?.hasAttribute('hidden')).toBe(false);
+
+    selectBasis('A');
+    const selected = spectator.query('.charset-selectbutton-0 [aria-checked="true"]');
+    expect(selected?.textContent?.trim()).toBe('A');
+
+    headers[1].click();
+    fixture.detectChanges();
+    expect(headers[0].getAttribute('aria-expanded')).toBe('false');
+    expect(spectator.query('.charset-selectbutton-0')?.hasAttribute('hidden')).toBe(true);
+    expect(headers[1].getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('clears a selected filter when the same value is activated again', () => {
+    selectBasis('A');
+    expect(component.value).toEqual({group: 'baseChars', value: 'A'});
+    selectBasis('A');
+    expect(component.value).toBeUndefined();
+    expect(spectator.query('.all-selectbutton')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('should show the correct text on select all button', () => {
-    const allSelectButton = spectator.debugElement.query(By.directive(SelectButton));
+    const allSelectButton = spectator.debugElement.query(By.css('.all-selectbutton'));
 
     expect((allSelectButton.nativeElement.textContent ?? '').trim()).toEqual(headerStr);
   });

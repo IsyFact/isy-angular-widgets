@@ -1,12 +1,22 @@
 {
   "isyAngularWidgets": {
+    "incompleteDate": {
+      "label": "Datum",
+      "day": "Tag",
+      "month": "Monat",
+      "year": "Jahr",
+      "hint": "Beispiel: 17 3 2015. Unbekannte Datumsanteile mit x oder 0 eingeben."
+    },
     "wizard": {
       "back": "Zurück",
       "next": "weiter",
       "save": "Speichern",
       "close": "Schließen",
+      "progress": "Schritt {{current}} von {{total}}",
+      "navigation": "Schritte",
       "aria": {
-        "close": "Schließen"
+        "close": "Schließen",
+        "disabledStep": "Schritt deaktiviert"
       },
       "toast": {
         "stepChanged": "Schritt geändert"

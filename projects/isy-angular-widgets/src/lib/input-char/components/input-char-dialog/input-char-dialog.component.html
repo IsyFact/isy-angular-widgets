@@ -19,9 +19,9 @@
   ></isy-multi-select-button>
 </div>
 
-<div class="split right-panel-side">
+<div class="split right-panel-side kern-flex kern-flex-col">
   <isy-input-char-grid
-    class="grow character-grid"
+    class="character-grid kern-flex-auto"
     [characters]="displayedCharacters"
     [selected]="selectedZeichenObjekt"
     [ariaLabel]="configService.getTranslation('inputChar.aria.characterGrid')"
@@ -29,20 +29,15 @@
     (insert)="insertSelectedZeichen()"
     (escape)="onGridEscape($event)"
   />
-  <div class="lower-right-panel">
+  <div class="lower-right-panel kern-flex kern-flex-shrink-0 kern-w-full kern-align-items-end">
     @if (selectedZeichenObjekt) {
-      <isy-input-char-preview [zeichenObjekt]="selectedZeichenObjekt" class="grow"></isy-input-char-preview>
+      <isy-input-char-preview [zeichenObjekt]="selectedZeichenObjekt" class="kern-flex-grow"></isy-input-char-preview>
     }
 
-    <button
-      type="button"
-      pRipple
-      pButton
-      [disabled]="!selectedZeichenObjekt"
-      class="isy-print-hide shrink-0 font-bold"
-      (click)="insertSelectedZeichen()"
-    >
-      {{ configService.getTranslation('inputChar.insert') }}
-    </button>
+    <div class="isy-print-hide input-char-insert kern-flex-shrink-0">
+      <kern-button [disabled]="!selectedZeichenObjekt" (clickEvent)="insertSelectedZeichen()">
+        {{ configService.getTranslation('inputChar.insert') }}
+      </kern-button>
+    </div>
   </div>
 </div>

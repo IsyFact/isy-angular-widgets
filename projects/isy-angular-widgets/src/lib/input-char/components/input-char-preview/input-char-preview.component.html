@@ -1,9 +1,9 @@
-<div id="letters-preview" class="flex" [attr.aria-label]="lettersPreviewAriaLabel">
-  <p id="serif-letter" class="flex-1 text-center m-0 letter">{{ zeichenObjekt?.zeichen }}</p>
-  <p id="sans-letter" class="flex-1 text-center m-0 letter">{{ zeichenObjekt?.zeichen }}</p>
+<div id="letters-preview" class="kern-flex" [attr.aria-label]="lettersPreviewAriaLabel">
+  <p id="serif-letter" class="letter kern-flex-1 kern-m-none">{{ zeichenObjekt?.zeichen }}</p>
+  <p id="sans-letter" class="letter kern-flex-1 kern-m-none">{{ zeichenObjekt?.zeichen }}</p>
 </div>
 
 <div id="letter-information-preview" [attr.aria-label]="letterInformationPreviewAriaLabel">
-  <p id="description" class="font-bold rounded-border m-0 letters-spacing">{{ zeichenObjekt?.name }}</p>
-  <p id="codepoint" class="font-bold rounded-border m-0">{{ zeichenObjekt?.codepoint }}</p>
+  <p id="description" class="letters-spacing kern-m-none">{{ zeichenObjekt?.name }}</p>
+  <p id="codepoint" class="kern-m-none">{{ zeichenObjekt?.codepoint }}</p>
 </div>

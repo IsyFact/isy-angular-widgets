@@ -62,6 +62,7 @@
             ],
             "styles": [
               "projects/isy-angular-widgets/assets/theme/tailwind.css",
+              "node_modules/@kern-ux/native/dist/kern.min.css",
               "node_modules/primeicons/primeicons.css",
               "node_modules/flag-icons/css/flag-icons.min.css",
               "projects/isy-angular-widgets/assets/theme/isyfact-theme.scss",

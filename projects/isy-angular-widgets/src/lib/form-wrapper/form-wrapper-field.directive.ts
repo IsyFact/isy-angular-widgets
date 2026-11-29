@@ -38,6 +38,10 @@ export class FormWrapperFieldDirective implements FormWrapperFieldAdapter {
     this.setOrRemoveAttribute('aria-errormessage', value);
   }
 
+  setAriaRequired(value: 'true' | null): void {
+    this.setOrRemoveAttribute('aria-required', value);
+  }
+
   private setOrRemoveAttribute(name: string, value: string | null): void {
     if (value) {
       this.elementRef.nativeElement.setAttribute(name, value);

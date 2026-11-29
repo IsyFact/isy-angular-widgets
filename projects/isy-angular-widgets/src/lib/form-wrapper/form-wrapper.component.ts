@@ -25,10 +25,9 @@ import {
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ReplaySubject} from 'rxjs';
 import {filter, startWith, switchMap} from 'rxjs/operators';
-import {IftaLabelModule} from 'primeng/iftalabel';
-import {MessageModule} from 'primeng/message';
 import {WidgetsConfigService} from '../i18n/widgets-config.service';
 import {FORM_WRAPPER_FIELD_ADAPTER, FormWrapperFieldAdapter} from './form-wrapper-field-adapter';
+import {KernInputError, KernLabel} from '@kern-ux-annex/kern-angular-kit';
 
 type FormWrapperFieldElement = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
@@ -49,17 +48,20 @@ type FormWrapperFieldElement = HTMLInputElement | HTMLTextAreaElement | HTMLSele
  * Give icon-only buttons their own accessible name and use `type="button"` inside forms.
  * Tooltips should also be available on keyboard focus. Keep Ifta additions compact enough to
  * fit above the field value; use the static variant for larger supplementary content.
+ * The Ifta layout is a compatibility variant, not a KERN Native component.
  *
  * ## Native fields
  *
  * Marking the field with `isyFormWrapperField` is recommended. The wrapper then maintains `id`,
  * `aria-describedby`, `aria-invalid` and `aria-errormessage` automatically. Without the directive
  * the wrapper falls back to searching for a native `input`, `textarea` or `select` in its content.
+ * It also reflects recognized required validators using `aria-required`.
  *
  * ## Complex components
  *
  * Complex components such as `p-select` are not covered by the native fallback. Either the
  * component manages accessibility itself, or a dedicated adapter directive is provided.
+ * Adapters can optionally implement `setAriaRequired` to synchronize the required state.
  * @example
  * A native field with validator specific messages:
  * ```html
@@ -117,7 +119,7 @@ type FormWrapperFieldElement = HTMLInputElement | HTMLTextAreaElement | HTMLSele
   selector: 'isy-form-wrapper',
   templateUrl: './form-wrapper.component.html',
   styleUrls: ['./form-wrapper.component.scss'],
-  imports: [CommonModule, ReactiveFormsModule, IftaLabelModule, MessageModule],
+  imports: [CommonModule, ReactiveFormsModule, KernInputError, KernLabel],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class FormWrapperComponent implements OnInit, OnChanges, AfterContentInit {
@@ -125,7 +127,7 @@ export class FormWrapperComponent implements OnInit, OnChanges, AfterContentInit
   @Input({required: true}) label!: string;
   /** Custom id for the label element. Falls back to `<fieldId>-label` when not set. */
   @Input() labelId?: string;
-  /** Id of the wrapped form field. Used to link label, field and validation message. */
+  /** Page-unique id of the wrapped form field. Used to link label, field and validation message. */
   @Input({required: true}) fieldId!: string;
   /** Id of an additional description or help text that is announced together with the field. */
   @Input() describedbyId?: string;
@@ -135,7 +137,7 @@ export class FormWrapperComponent implements OnInit, OnChanges, AfterContentInit
    * message from the {@link WidgetsConfigService} is used.
    */
   @Input() validationMessages: Record<string, string> = {};
-  /** Renders the label as an in-field top-aligned label (PrimeNG IftaLabel) instead of a static label. */
+  /** Renders the label in the field as a compatibility alternative to the static KERN label. */
   @Input() ifta = false;
 
   @ContentChild(FORM_WRAPPER_FIELD_ADAPTER, {read: FORM_WRAPPER_FIELD_ADAPTER})
@@ -186,7 +188,7 @@ export class FormWrapperComponent implements OnInit, OnChanges, AfterContentInit
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes.fieldId || changes.describedbyId || changes.validationMessages || changes.ifta) {
+    if (changes.fieldId || changes.label || changes.describedbyId || changes.validationMessages || changes.ifta) {
       queueMicrotask(() => this.refreshView());
     }
   }
@@ -269,9 +271,11 @@ export class FormWrapperComponent implements OnInit, OnChanges, AfterContentInit
   private syncFieldAttributes(): void {
     if (this.formFieldAdapter) {
       this.formFieldAdapter.setFieldId(this.fieldId);
+      this.formFieldAdapter.setGroupLabel?.(this.label);
       this.formFieldAdapter.setAriaDescribedBy(this.ariaDescribedBy);
       this.formFieldAdapter.setAriaInvalid(this.ariaInvalid);
       this.formFieldAdapter.setAriaErrorMessage(this.ariaErrorMessage);
+      this.formFieldAdapter.setAriaRequired?.(this.required ? 'true' : null);
       return;
     }
 
@@ -287,6 +291,7 @@ export class FormWrapperComponent implements OnInit, OnChanges, AfterContentInit
     this.setOrRemoveAttribute(field, 'aria-describedby', this.ariaDescribedBy);
     this.setOrRemoveAttribute(field, 'aria-invalid', this.ariaInvalid);
     this.setOrRemoveAttribute(field, 'aria-errormessage', this.ariaErrorMessage);
+    this.setOrRemoveAttribute(field, 'aria-required', this.required ? 'true' : null);
   }
 
   private setOrRemoveAttribute(element: Element, name: string, value: string | null): void {

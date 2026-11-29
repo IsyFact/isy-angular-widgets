@@ -1,7 +1,8 @@
 import {ChangeDetectionStrategy, ChangeDetectorRef, Component, inject} from '@angular/core';
-import {MegaMenuItem, MenuItem} from 'primeng/api';
+import {MenuItem} from 'primeng/api';
 import {PanelMenuModule} from 'primeng/panelmenu';
 import {HauptfensterComponent} from '@isy-angular-widgets/hauptfenster/hauptfenster.component';
+import {HauptnavigationItem, HauptnavigationLink} from '@isy-angular-widgets/hauptfenster/public-api';
 import {SectionHeadingComponent} from '../../shared/components/section-heading/section-heading.component';
 
 const FUNCTION_NUMBERS = ['1', '2', '3'];
@@ -31,8 +32,8 @@ export class NavigationComponent {
     [{label: 'Anwendung 3.1'}, {label: 'Anwendung 3.2'}, {label: 'Anwendung 3.3'}]
   ];
   readonly colors = ['#0055b9', '#007c91', '#7a3e9d', '#365314'];
-  applicationMainItems: MegaMenuItem[];
-  mainItems: MegaMenuItem[];
+  applicationMainItems: HauptnavigationItem[];
+  mainItems: HauptnavigationItem[];
   linkNavigationItems: MenuItem[] = [];
   selectedMainIndex = 0;
   selectedSubIndex = 0;
@@ -46,38 +47,34 @@ export class NavigationComponent {
     this.linkNavigationItems = this.createLinkNavigationItems();
   }
 
-  private createApplicationMainItems(): MegaMenuItem[] {
-    return ['Menüpunkt 1', 'Menüpunkt 2', 'Menüpunkt 3'].map((label, mainIndex): MegaMenuItem => ({
+  private createApplicationMainItems(): HauptnavigationItem[] {
+    return ['Menüpunkt 1', 'Menüpunkt 2', 'Menüpunkt 3'].map((label, mainIndex): HauptnavigationItem => ({
       label,
       command: (): void => this.selectApplicationMain(mainIndex),
       items: [
-        [
-          {
-            label: 'Komponenten',
-            items: this.applicationSubItems[mainIndex].map((item, subIndex): MegaMenuItem => ({
-              label: item.label,
-              command: (): void => this.selectApplicationSub(mainIndex, subIndex)
-            }))
-          }
-        ]
+        {
+          label: 'Komponenten',
+          items: this.applicationSubItems[mainIndex].map((item, subIndex): HauptnavigationLink => ({
+            label: item.label,
+            command: (): void => this.selectApplicationSub(mainIndex, subIndex)
+          }))
+        }
       ]
     }));
   }
 
-  private createMainItems(): MegaMenuItem[] {
-    return this.applicationGroupSubItems.map((applications, groupIndex): MegaMenuItem => ({
+  private createMainItems(): HauptnavigationItem[] {
+    return this.applicationGroupSubItems.map((applications, groupIndex): HauptnavigationItem => ({
       label: `Anwendungsgruppe ${groupIndex + 1}`,
       command: (): void => this.selectGroupMain(groupIndex),
       items: [
-        [
-          {
-            label: `Anwendungsgruppe ${groupIndex + 1}`,
-            items: applications.map((application, applicationIndex): MegaMenuItem => ({
-              label: application.label,
-              command: (): void => this.selectGroupApplication(groupIndex, applicationIndex)
-            }))
-          }
-        ]
+        {
+          label: `Anwendungsgruppe ${groupIndex + 1}`,
+          items: applications.map((application, applicationIndex): HauptnavigationLink => ({
+            label: application.label,
+            command: (): void => this.selectGroupApplication(groupIndex, applicationIndex)
+          }))
+        }
       ]
     }));
   }

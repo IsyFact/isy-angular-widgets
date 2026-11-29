@@ -4,7 +4,6 @@
   min-width: 0;
   min-height: 0;
 }
-
 @media screen and (min-width: 481px) {
   :host {
     height: 100%;
@@ -41,25 +40,22 @@
   flex: 1 1 65%;
   width: 65%;
   padding: var(--isyfact-space-xs);
-  display: flex;
-  flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
 .right-panel-side .character-grid {
-  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
 }
 
 .lower-right-panel {
-  display: flex;
-  flex-shrink: 0;
-  width: 100%;
   padding: var(--isyfact-space-md) 0 0 0;
-  align-items: flex-end;
+}
+
+.input-char-insert {
+  font-weight: 700;
 }
 
 @media screen and (max-width: 480px) {
@@ -93,19 +89,5 @@
 
   .right-panel-side .character-grid {
     max-height: 200px;
-  }
-}
-
-:host ::ng-deep {
-  .left-panel-side .p-accordioncontent-content p-selectbutton {
-    flex-wrap: wrap;
-
-    .p-ripple.p-togglebutton {
-      min-width: 44px;
-      height: 44px;
-      margin: -1px 0 0 -1px;
-      border-width: 1px;
-      border-style: solid;
-    }
   }
 }

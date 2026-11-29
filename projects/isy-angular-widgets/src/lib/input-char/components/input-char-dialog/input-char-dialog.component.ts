@@ -19,28 +19,27 @@ import {combineLatest} from 'rxjs';
 import {InputCharData, InputCharSelection, Schriftzeichengruppe, Zeichenobjekt} from '../../model/model';
 import {WidgetsConfigService} from '../../../i18n/widgets-config.service';
 import {CharacterService} from '../../services/character.service';
-import {ButtonModule} from 'primeng/button';
 import {MultiSelectButtonComponent} from '../multi-select-button/multi-select-button.component';
 import {InputCharPreviewComponent} from '../input-char-preview/input-char-preview.component';
 import {InputCharGridComponent} from '../input-char-grid/input-char-grid.component';
 import {RovingTabindexDirective} from '../../directives/roving-tabindex.directive';
+import {KernButton} from '@kern-ux-annex/kern-angular-kit';
 
 /**
- * Selector matching the focusable accordion headers of the filter panel (PrimeNG renders
- * the header host element with `role="button"` and a tabindex).
+ * Selector matching the focusable accordion headers of the filter panel.
  */
-const FILTER_HEADER_SELECTOR = 'p-accordion-header, p-accordionheader';
+const FILTER_HEADER_SELECTOR = '.input-char-filter-header';
 
 /**
  * Selector matching an actual filter value (a toggle/radio button) within the filter panel,
  * as opposed to an accordion header. Activating such a value moves focus into the grid.
  */
-const FILTER_VALUE_SELECTOR = 'p-togglebutton, [role="radio"]';
+const FILTER_VALUE_SELECTOR = '[data-filter-value]';
 
 /**
  * Selector matching an accordion panel (the section that groups a header with its values).
  */
-const FILTER_PANEL_SELECTOR = 'p-accordion-panel, p-accordionpanel';
+const FILTER_PANEL_SELECTOR = '.input-char-filter-panel';
 /** Relative index of the last element for `Array.prototype.at`. */
 const LAST_INDEX = -1;
 
@@ -54,11 +53,11 @@ const LAST_INDEX = -1;
   styleUrls: ['./input-char-dialog.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    ButtonModule,
     InputCharPreviewComponent,
     MultiSelectButtonComponent,
     InputCharGridComponent,
-    RovingTabindexDirective
+    RovingTabindexDirective,
+    KernButton
   ]
 })
 export class InputCharDialogComponent implements OnChanges, OnInit {
@@ -254,7 +253,7 @@ export class InputCharDialogComponent implements OnChanges, OnInit {
    * Handles ESC pressed inside the filter panel: if focus is on a filter value within an
    * accordion section, moves focus back up to that section's header so the user can choose
    * a different group, keeping the dialog open. ESC on a header (or outside a section) is
-   * left untouched, so PrimeNG's `closeOnEscape` closes the dialog as before.
+   * left untouched so the dialog can close on Escape.
    * @param event The keyboard event emitted by the filter directive.
    * @internal
    */
@@ -279,7 +278,7 @@ export class InputCharDialogComponent implements OnChanges, OnInit {
   /**
    * Handles ESC pressed inside the character grid: moves focus back to the last active
    * filter header and keeps the dialog open (FR-7). If no focusable filter target exists,
-   * the event is left untouched so PrimeNG's `closeOnEscape` closes the dialog (FR-7.8).
+   * the event is left untouched so the dialog can close on Escape (FR-7.8).
    * @param event The keyboard event emitted by the grid.
    * @internal
    */
@@ -404,7 +403,7 @@ export class InputCharDialogComponent implements OnChanges, OnInit {
     }
 
     const headers = Array.from(panel.querySelectorAll<HTMLElement>(FILTER_HEADER_SELECTOR)).filter(
-      (header) => header.dataset.pDisabled !== 'true'
+      (header) => !header.hasAttribute('disabled')
     );
 
     if (headers.length === 0) {

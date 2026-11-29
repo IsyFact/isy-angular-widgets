@@ -13,11 +13,26 @@ type TranslationParams = Record<string, string | number>;
 })
 export class WidgetsConfigService {
   private translation: WidgetsTranslation = {
+    incompleteDate: {
+      label: 'Datum',
+      day: 'Tag',
+      month: 'Monat',
+      year: 'Jahr'
+    },
     wizard: {
       back: 'Zurück',
       next: 'Weiter',
       save: 'Speichern',
-      close: 'Schließen'
+      close: 'Schließen',
+      progress: 'Schritt {{current}} von {{total}}',
+      navigation: 'Schritte',
+      aria: {
+        close: 'Schließen',
+        disabledStep: 'Schritt deaktiviert'
+      },
+      toast: {
+        stepChanged: 'Schritt geändert'
+      }
     },
     inputChar: {
       title: 'Sonderzeichenpicker',
@@ -84,9 +99,21 @@ export class WidgetsConfigService {
   setTranslation(value: WidgetsTranslation): void {
     this.translation = {
       ...this.translation,
+      incompleteDate: {
+        ...this.translation.incompleteDate,
+        ...value.incompleteDate
+      },
       wizard: {
         ...this.translation.wizard,
-        ...value.wizard
+        ...value.wizard,
+        aria: {
+          ...this.translation.wizard?.aria,
+          ...value.wizard?.aria
+        },
+        toast: {
+          ...this.translation.wizard?.toast,
+          ...value.wizard?.toast
+        }
       },
       inputChar: {
         ...this.translation.inputChar,

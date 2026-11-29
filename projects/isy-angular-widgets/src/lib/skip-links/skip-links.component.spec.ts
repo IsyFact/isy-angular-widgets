@@ -14,6 +14,27 @@ describe('SkipLinksComponent', () => {
     expect(spectator.component).toBeTruthy();
   });
 
+  it('uses the kit link to focus selector targets without navigating', () => {
+    const target = document.createElement('main');
+    target.className = 'skip-test-target';
+    target.setAttribute('tabindex', '0');
+    document.body.appendChild(target);
+    const focus = spyOn(target, 'focus');
+    const scroll = spyOn(target, 'scrollIntoView');
+
+    spectator.setInput('links', [{label: 'Zum Inhalt', target: '.skip-test-target'}]);
+    const link = spectator.query<HTMLAnchorElement>('kern-link a')!;
+    const click = new MouseEvent('click', {bubbles: true, cancelable: true});
+
+    expect(link.getAttribute('href')).toBe('.skip-test-target');
+    expect(link.textContent).toContain('Zum Inhalt');
+    expect(link.dispatchEvent(click)).toBe(false);
+    expect(focus).toHaveBeenCalledOnce();
+    expect(scroll).toHaveBeenCalledWith({behavior: 'smooth', block: 'start'});
+    expect(target.getAttribute('tabindex')).toBe('0');
+    target.remove();
+  });
+
   it('should focus on the target element if it exists', () => {
     const mockEvent = new Event('click');
     spyOn(mockEvent, 'preventDefault');

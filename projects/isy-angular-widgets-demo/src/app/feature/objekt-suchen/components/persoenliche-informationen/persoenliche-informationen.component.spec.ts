@@ -1,10 +1,9 @@
 import {PersoenlicheInformationenComponent} from './persoenliche-informationen.component';
-import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {ReactiveFormsModule} from '@angular/forms';
 import {markFormAsDirty} from '../../../../shared/validation/form-helper';
 import {initPersoenlicheInformationenForm} from '../../forms-data';
 import {getEmptyPerson} from '../../person-data';
 import {createComponentFactory, Spectator} from '@ngneat/spectator/vitest';
-import {required} from '../../../../shared/validation/validator';
 
 import {
   TranslateNoOpLoader,
@@ -205,9 +204,7 @@ describe('Integration Tests: PersoenlicheInformationenComponent', () => {
   });
 
   it('should mark form as dirty on focus', () => {
-    component.form = new FormGroup({
-      nachname: new FormControl('', required)
-    });
+    component.form.controls.nachname.markAsPristine();
 
     expect(component.form.controls.nachname.dirty).toBe(false);
     component.onFormControlFocus(component.form.controls.nachname);

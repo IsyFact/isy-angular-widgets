@@ -1,10 +1,25 @@
 import {createComponentFactory, Spectator} from '@ngneat/spectator/vitest';
+import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {TestBed} from '@angular/core/testing';
 import {provideRouter, Router} from '@angular/router';
-import {ButtonModule} from 'primeng/button';
-import {ToolbarModule} from 'primeng/toolbar';
 import {WidgetsConfigService} from '../i18n/widgets-config.service';
 import {SeitentoolbarComponent} from './seitentoolbar.component';
 import {expect, vi} from 'vitest';
+
+@Component({
+  standalone: true,
+  imports: [SeitentoolbarComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <isy-seiten-toolbar [showSidebar]="showSidebar">
+      <span middle>Middle content</span>
+      <span right>Right content</span>
+    </isy-seiten-toolbar>
+  `
+})
+class SeitentoolbarHostComponent {
+  showSidebar = true;
+}
 
 describe('SeitentoolbarComponent', () => {
   let spectator: Spectator<SeitentoolbarComponent>;
@@ -14,7 +29,6 @@ describe('SeitentoolbarComponent', () => {
 
   const createComponent = createComponentFactory({
     component: SeitentoolbarComponent,
-    imports: [ToolbarModule, ButtonModule],
     providers: [provideRouter([])]
   });
 
@@ -40,6 +54,16 @@ describe('SeitentoolbarComponent', () => {
     return element;
   }
 
+  /**
+   * Returns the text used as the home button's accessible name.
+   * @returns The accessible label.
+   */
+  function getAccessibleLabel(): string | undefined {
+    return getRequiredElement<HTMLButtonElement>('.isy-seiten-toolbar-home-button button')
+      .querySelector('.isy-seiten-toolbar-accessible-label')
+      ?.textContent?.trim();
+  }
+
   it('should create', () => {
     expect(spectator).toBeTruthy();
     expect(component).toBeTruthy();
@@ -48,13 +72,13 @@ describe('SeitentoolbarComponent', () => {
   it('should display the Seitentoolbar when showSidebar is true', () => {
     spectator.setInput('showSidebar', true);
 
-    expect(spectator.query('.p-toolbar-left')).toExist();
+    expect(spectator.query('.isy-seiten-toolbar-left')).toExist();
   });
 
   it('should not display the Seitentoolbar when showSidebar is false', () => {
     spectator.setInput('showSidebar', false);
 
-    expect(spectator.query('.p-toolbar-left')).not.toExist();
+    expect(spectator.query('.isy-seiten-toolbar-left')).not.toExist();
   });
 
   it('should display the sidebarHomeButtonLabel input value', () => {
@@ -65,7 +89,7 @@ describe('SeitentoolbarComponent', () => {
       sidebarHomeButtonLabel: testLabel
     });
 
-    const labelElement = getRequiredElement<HTMLElement>('.p-button-label');
+    const labelElement = getRequiredElement<HTMLElement>('.isy-seiten-toolbar-home-label');
 
     expect(labelElement.textContent?.trim()).toBe(testLabel);
   });
@@ -79,9 +103,20 @@ describe('SeitentoolbarComponent', () => {
       sidebarHomeButtonAriaLabel: testAriaLabel
     });
 
-    const buttonElement = getRequiredElement<HTMLButtonElement>('button.p-button');
+    expect(getAccessibleLabel()).toBe(testAriaLabel);
+    expect(getRequiredElement('.isy-seiten-toolbar-home-label').getAttribute('aria-hidden')).toBe('true');
+  });
 
-    expect(buttonElement.getAttribute('aria-label')).toBe(testAriaLabel);
+  it('updates the accessible name and retains it across renders', async () => {
+    spectator.setInput({showSidebar: true, sidebarHomeButtonLabel: 'Home', sidebarHomeButtonAriaLabel: 'First'});
+    await spectator.fixture.whenStable();
+    spectator.detectChanges();
+    expect(getAccessibleLabel()).toBe('First');
+
+    spectator.setInput('sidebarHomeButtonAriaLabel', 'Second');
+    await spectator.fixture.whenStable();
+    spectator.detectChanges();
+    expect(getAccessibleLabel()).toBe('Second');
   });
 
   it('should prefer sidebarHomeButtonAriaLabel over all fallback values', () => {
@@ -97,9 +132,7 @@ describe('SeitentoolbarComponent', () => {
       sidebarHomeButtonAriaLabel: 'Accessible label'
     });
 
-    const buttonElement = getRequiredElement<HTMLButtonElement>('button.p-button');
-
-    expect(buttonElement.getAttribute('aria-label')).toBe('Accessible label');
+    expect(getAccessibleLabel()).toBe('Accessible label');
   });
 
   it('should use sidebarHomeButtonLabel as accessible label fallback', () => {
@@ -115,9 +148,7 @@ describe('SeitentoolbarComponent', () => {
       sidebarHomeButtonAriaLabel: undefined
     });
 
-    const buttonElement = getRequiredElement<HTMLButtonElement>('button.p-button');
-
-    expect(buttonElement.getAttribute('aria-label')).toBe('Back to home');
+    expect(getAccessibleLabel()).toBe('Back to home');
   });
 
   it('should use the default translation as accessible label fallback', () => {
@@ -127,9 +158,7 @@ describe('SeitentoolbarComponent', () => {
       sidebarHomeButtonAriaLabel: undefined
     });
 
-    const buttonElement = getRequiredElement<HTMLButtonElement>('button.p-button');
-
-    expect(buttonElement.getAttribute('aria-label')).toBe('Zurück zur Übersicht');
+    expect(getAccessibleLabel()).toBe('Zurück zur Übersicht');
   });
 
   it('should use a custom translation as accessible label fallback', () => {
@@ -145,9 +174,7 @@ describe('SeitentoolbarComponent', () => {
       sidebarHomeButtonAriaLabel: undefined
     });
 
-    const buttonElement = getRequiredElement<HTMLButtonElement>('button.p-button');
-
-    expect(buttonElement.getAttribute('aria-label')).toBe('Back to overview');
+    expect(getAccessibleLabel()).toBe('Back to overview');
   });
 
   it('should transform the empty responsive attribute value to true', () => {
@@ -170,7 +197,7 @@ describe('SeitentoolbarComponent', () => {
       responsive: true
     });
 
-    const toolbarElement = getRequiredElement<HTMLElement>('p-toolbar');
+    const toolbarElement = getRequiredElement<HTMLElement>('.isy-seiten-toolbar');
 
     expect(toolbarElement.classList.contains('isy-seiten-toolbar-responsive')).toBe(true);
   });
@@ -181,7 +208,7 @@ describe('SeitentoolbarComponent', () => {
       responsive: false
     });
 
-    const toolbarElement = getRequiredElement<HTMLElement>('p-toolbar');
+    const toolbarElement = getRequiredElement<HTMLElement>('.isy-seiten-toolbar');
 
     expect(toolbarElement.classList.contains('isy-seiten-toolbar-responsive')).toBe(false);
   });
@@ -189,10 +216,10 @@ describe('SeitentoolbarComponent', () => {
   it('should render the home button with an icon', () => {
     spectator.setInput('showSidebar', true);
 
-    const iconElement = getRequiredElement<HTMLElement>('.p-button-icon');
+    const iconElement = getRequiredElement<HTMLElement>('.kern-icon');
 
-    expect(iconElement.classList.contains('pi')).toBe(true);
-    expect(iconElement.classList.contains('pi-arrow-circle-left')).toBe(true);
+    expect(iconElement.classList.contains('kern-icon--arrow-back')).toBe(true);
+    expect(iconElement.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('should keep an accessible label when responsive is enabled', () => {
@@ -203,9 +230,7 @@ describe('SeitentoolbarComponent', () => {
       sidebarHomeButtonAriaLabel: 'Zurück zur Übersicht'
     });
 
-    const buttonElement = getRequiredElement<HTMLButtonElement>('button.p-button');
-
-    expect(buttonElement.getAttribute('aria-label')).toBe('Zurück zur Übersicht');
+    expect(getAccessibleLabel()).toBe('Zurück zur Übersicht');
   });
 
   it('should navigate home when navigateHome is called', async () => {
@@ -237,9 +262,30 @@ describe('SeitentoolbarComponent', () => {
       sidebarHomeRoute: testRoute
     });
 
-    spectator.click('button.p-button');
+    spectator.click('.isy-seiten-toolbar-home-button button');
     await spectator.fixture.whenStable();
 
     expect(navigateSpy).toHaveBeenCalledWith([testRoute]);
+  });
+});
+
+describe('Seitentoolbar projection', () => {
+  it('keeps projected content in its slots after the toolbar is hidden and shown', () => {
+    TestBed.configureTestingModule({imports: [SeitentoolbarHostComponent], providers: [provideRouter([])]});
+    const fixture = TestBed.createComponent(SeitentoolbarHostComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.isy-seiten-toolbar-middle').textContent).toContain('Middle content');
+    expect(fixture.nativeElement.querySelector('.isy-seiten-toolbar-right').textContent).toContain('Right content');
+    expect(fixture.nativeElement.querySelector('[role="toolbar"]')).toBeNull();
+
+    fixture.componentInstance.showSidebar = false;
+    fixture.changeDetectorRef.detectChanges();
+    expect(fixture.nativeElement.querySelector('.isy-seiten-toolbar')).toBeNull();
+
+    fixture.componentInstance.showSidebar = true;
+    fixture.changeDetectorRef.detectChanges();
+    expect(fixture.nativeElement.querySelector('.isy-seiten-toolbar-middle').textContent).toContain('Middle content');
+    expect(fixture.nativeElement.querySelector('.isy-seiten-toolbar-right').textContent).toContain('Right content');
   });
 });

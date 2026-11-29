@@ -10,9 +10,9 @@ import {
   ViewChild,
   ChangeDetectionStrategy
 } from '@angular/core';
+import {KernIcon} from '@kern-ux-annex/kern-angular-kit';
 import {Datentyp} from '../../model/datentyp';
 import {WidgetsConfigService} from '../../../i18n/widgets-config.service';
-import {ButtonModule} from 'primeng/button';
 import {InputCharPickerService} from '../../services/input-char-picker.service';
 
 @Component({
@@ -20,8 +20,8 @@ import {InputCharPickerService} from '../../services/input-char-picker.service';
   selector: 'isy-input-char',
   templateUrl: './input-char.component.html',
   styleUrls: ['./input-char.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ButtonModule]
+  imports: [KernIcon],
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class InputCharComponent implements OnDestroy {
   /**
@@ -81,7 +81,7 @@ export class InputCharComponent implements OnDestroy {
 
   /**
    * Determines whether the picker is displayed as a modal.
-   * Enabled by default so PrimeNG's dialog provides the focus trap (keyboard accessibility).
+   * Enabled by default so the dialog traps keyboard focus.
    */
   @Input() modal: boolean = true;
 

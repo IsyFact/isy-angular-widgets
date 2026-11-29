@@ -1,8 +1,8 @@
 import {Component, EventEmitter, Input, Output, signal, ChangeDetectionStrategy} from '@angular/core';
 import {fakeAsync, tick} from '@angular/core/testing';
-import {By} from '@angular/platform-browser';
+import {CdkDrag, CdkDragHandle} from '@angular/cdk/drag-drop';
+import {KernIcon, KernTitle} from '@kern-ux-annex/kern-angular-kit';
 import {createComponentFactory, createSpyObject, Spectator} from '@ngneat/spectator/vitest';
-import {DialogModule} from 'primeng/dialog';
 import {InputCharPickerHostComponent} from './input-char-picker-host.component';
 import {InputCharPickerService} from '../../services/input-char-picker.service';
 import {CharacterService} from '../../services/character.service';
@@ -117,6 +117,33 @@ describe('Unit Tests: InputCharPickerHostComponent', () => {
 
   const configServiceSpy = createSpyObject(WidgetsConfigService);
 
+  const dialogMethods = ['show', 'showModal', 'close'] as const;
+  const originalDialogMethods = dialogMethods.map((name) =>
+    Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, name)
+  );
+
+  beforeAll(() => {
+    for (const name of dialogMethods) {
+      Object.defineProperty(HTMLDialogElement.prototype, name, {
+        configurable: true,
+        value(this: HTMLDialogElement): void {
+          this.open = name !== 'close';
+        }
+      });
+    }
+  });
+
+  afterAll(() => {
+    dialogMethods.forEach((name, index) => {
+      const descriptor = originalDialogMethods[index];
+      if (descriptor) {
+        Object.defineProperty(HTMLDialogElement.prototype, name, descriptor);
+      } else {
+        Reflect.deleteProperty(HTMLDialogElement.prototype, name);
+      }
+    });
+  });
+
   /**
    * Creates a picker state with default values and applies optional overrides.
    * @param overrides Partial state overrides.
@@ -149,7 +176,7 @@ describe('Unit Tests: InputCharPickerHostComponent', () => {
         InputCharPickerHostComponent,
         {
           set: {
-            imports: [DialogModule, InputCharDialogStubComponent]
+            imports: [CdkDrag, CdkDragHandle, InputCharDialogStubComponent, KernIcon, KernTitle]
           }
         }
       ]
@@ -380,14 +407,65 @@ describe('Unit Tests: InputCharPickerHostComponent', () => {
   }));
 
   it('should render the dialog only when a picker state exists', () => {
-    expect(spectator.query('p-dialog')).toBeFalsy();
+    expect(spectator.query('dialog')).toBeFalsy();
 
     state.set(createPickerState());
     visible.set(true);
 
     render();
 
-    expect(spectator.query('p-dialog')).toBeTruthy();
+    expect(spectator.query('dialog')).toBeTruthy();
+  });
+
+  it('opens the native dialog in the requested modal mode and closes on service visibility change', async () => {
+    const show = vi.spyOn(HTMLDialogElement.prototype, 'show');
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
+    const close = vi.spyOn(HTMLDialogElement.prototype, 'close');
+    state.set(createPickerState({modal: false}));
+    visible.set(true);
+    render();
+    await spectator.fixture.whenStable();
+
+    expect(show).toHaveBeenCalledOnce();
+    expect(showModal).not.toHaveBeenCalled();
+    expect(spectator.query('dialog')?.classList.contains('kern-dialog')).toBe(false);
+
+    state.set(createPickerState({modal: true}));
+    render();
+    await spectator.fixture.whenStable();
+
+    expect(close).toHaveBeenCalledOnce();
+    expect(showModal).toHaveBeenCalledOnce();
+    expect(spectator.query('dialog')?.classList.contains('kern-dialog')).toBe(true);
+
+    visible.set(false);
+    render();
+    await spectator.fixture.whenStable();
+    expect(close).toHaveBeenCalledTimes(2);
+    expect(pickerServiceMock.finishClose).toHaveBeenCalled();
+    show.mockRestore();
+    showModal.mockRestore();
+    close.mockRestore();
+  });
+
+  it('honors the Escape and backdrop dismissal options', () => {
+    state.set(createPickerState({modal: true, closeOnEscape: false, dismissableMask: true}));
+    visible.set(true);
+    render();
+    const dialog = spectator.query('dialog') as HTMLDialogElement;
+    vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      right: 500,
+      top: 100,
+      bottom: 400
+    } as DOMRect);
+
+    dialog.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+    dialog.dispatchEvent(new MouseEvent('click', {clientX: 200, clientY: 200, bubbles: true}));
+    expect(pickerServiceMock.close).not.toHaveBeenCalled();
+
+    dialog.dispatchEvent(new MouseEvent('click', {clientX: 50, clientY: 50, bubbles: true}));
+    expect(pickerServiceMock.close).toHaveBeenCalledOnce();
   });
 
   it('should clear the pending trigger check timer on destroy', fakeAsync(() => {
@@ -409,28 +487,14 @@ describe('Unit Tests: InputCharPickerHostComponent', () => {
     expect(pickerServiceMock.finishClose).not.toHaveBeenCalled();
   }));
 
-  it('should apply maxWidth and maxHeight to the dialog style to prevent viewport overflow', () => {
+  it('should keep the configured width and height on the dialog', () => {
     state.set(createPickerState({width: '740px', height: '460px'}));
     visible.set(true);
     render();
 
-    const dialogEl = spectator.fixture.debugElement.query(By.css('p-dialog'));
-    const dialogStyle = dialogEl?.componentInstance?.style;
-
-    expect(dialogStyle).toEqual(expect.objectContaining({maxWidth: '95vw', maxHeight: '90vh'}));
-  });
-
-  it('should keep state width and height in the dialog style alongside the viewport constraints', () => {
-    state.set(createPickerState({width: '740px', height: '460px'}));
-    visible.set(true);
-    render();
-
-    const dialogEl = spectator.fixture.debugElement.query(By.css('p-dialog'));
-    const dialogStyle = dialogEl?.componentInstance?.style;
-
-    expect(dialogStyle).toEqual(
-      expect.objectContaining({width: '740px', height: '460px', maxWidth: '95vw', maxHeight: '90vh'})
-    );
+    const dialogEl = spectator.query('dialog') as HTMLDialogElement;
+    expect(dialogEl.style.width).toBe('740px');
+    expect(dialogEl.style.height).toBe('460px');
   });
 
   it('should assign a dedicated styleClass to the dialog for responsive padding overrides', () => {
@@ -438,20 +502,36 @@ describe('Unit Tests: InputCharPickerHostComponent', () => {
     visible.set(true);
     render();
 
-    const dialogEl = spectator.fixture.debugElement.query(By.css('p-dialog'));
-    const dialogStyleClass = dialogEl?.componentInstance?.styleClass;
-
-    expect(dialogStyleClass).toBe('input-char-picker-dialog');
+    expect(spectator.query('dialog.input-char-picker-dialog')).toBeTruthy();
   });
 
   describe('aria-label handling', () => {
+    it('keeps the dialog title and close button accessible when the picker state changes', () => {
+      state.set(createPickerState({header: 'First title', closePickerAriaLabel: 'Close first'}));
+      render();
+
+      const dialog = spectator.query('dialog')!;
+      const title = spectator.query('#input-char-picker-title')!;
+      const close = spectator.query<HTMLButtonElement>('.input-char-picker-close')!;
+      expect(dialog).toHaveAttribute('aria-labelledby', title.id);
+      expect(title).toHaveClass('kern-title--large');
+      expect(title).toHaveText('First title');
+      expect(close).toHaveAttribute('aria-label', 'Close first');
+      expect(close.querySelector('kern-icon .kern-icon--close')).toHaveAttribute('aria-hidden', 'true');
+
+      state.set(createPickerState({header: 'Updated title', closePickerAriaLabel: 'Close updated'}));
+      render();
+      render();
+      expect(title).toHaveText('Updated title');
+      expect(close).toHaveAttribute('aria-label', 'Close updated');
+    });
+
     it('should use default closeAriaLabel from configService when closePickerAriaLabel is not provided', () => {
       state.set(createPickerState());
       visible.set(true);
       render();
 
-      const dialogEl = spectator.fixture.debugElement.query(By.css('p-dialog'));
-      const closeAriaLabel = dialogEl?.componentInstance?.closeAriaLabel;
+      const closeAriaLabel = spectator.query('.input-char-picker-close')?.getAttribute('aria-label');
 
       expect(closeAriaLabel).toBe('inputChar.aria.closePicker');
       expect(configServiceSpy.getTranslation).toHaveBeenCalledWith('inputChar.aria.closePicker');
@@ -462,8 +542,7 @@ describe('Unit Tests: InputCharPickerHostComponent', () => {
       visible.set(true);
       render();
 
-      const dialogEl = spectator.fixture.debugElement.query(By.css('p-dialog'));
-      const closeAriaLabel = dialogEl?.componentInstance?.closeAriaLabel;
+      const closeAriaLabel = spectator.query('.input-char-picker-close')?.getAttribute('aria-label');
 
       expect(closeAriaLabel).toBe('Custom close picker label');
     });
@@ -473,8 +552,7 @@ describe('Unit Tests: InputCharPickerHostComponent', () => {
       visible.set(true);
       render();
 
-      const dialogEl = spectator.fixture.debugElement.query(By.css('p-dialog'));
-      const closeAriaLabel = dialogEl?.componentInstance?.closeAriaLabel;
+      const closeAriaLabel = spectator.query('.input-char-picker-close')?.getAttribute('aria-label');
 
       // The custom label should be used, so getTranslation for the default should not be called for this specific check
       expect(closeAriaLabel).not.toBe('inputChar.aria.closePicker');

@@ -1,44 +1,20 @@
-import {CommonModule} from '@angular/common';
+import {NgTemplateOutlet} from '@angular/common';
 import {Component, ElementRef, Input, ChangeDetectionStrategy} from '@angular/core';
 import {fakeAsync, tick} from '@angular/core/testing';
+import {provideRouter, RouterLink} from '@angular/router';
 import {createComponentFactory, createSpyObject, Spectator} from '@ngneat/spectator/vitest';
 import {BehaviorSubject} from 'rxjs';
-import {MegaMenuItem} from 'primeng/api';
-import {ButtonModule} from 'primeng/button';
 import {UserInfo} from '../api/userinfo';
 import {BrowserSupportCheckResult, BrowserVersionService} from '../browser-support/browser-version.service';
 import {WidgetsConfigService} from '../i18n/widgets-config.service';
 import {WidgetsTranslation} from '../i18n/widgets-translation';
 import {HauptfensterComponent} from './hauptfenster.component';
 import {SkipTarget} from './model/model';
-
-@Component({selector: 'p-megaMenu', standalone: true, changeDetection: ChangeDetectionStrategy.Eager, template: ''})
-class MegaMenuStubComponent {
-  @Input() model: MegaMenuItem[] = [];
-}
-
-@Component({selector: 'p-megaMenuSub', standalone: true, changeDetection: ChangeDetectionStrategy.Eager, template: ''})
-class MegaMenuSubStubComponent {}
+import {KernAlert, KernBody, KernIcon, KernLabel, KernTitle} from '@kern-ux-annex/kern-angular-kit';
 
 @Component({selector: 'isy-skip-links', standalone: true, changeDetection: ChangeDetectionStrategy.Eager, template: ''})
 class SkipLinksStubComponent {
   @Input() links: SkipTarget[] = [];
-}
-
-@Component({
-  selector: 'p-message',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  template: `
-    <div [class]="styleClass" role="alert" aria-live="assertive" aria-atomic="true">
-      <ng-content></ng-content>
-    </div>
-  `
-})
-class MessageStubComponent {
-  @Input() severity?: string;
-  @Input() icon?: string;
-  @Input() styleClass?: string;
 }
 
 interface HauptfensterComponentTestAccess {
@@ -104,7 +80,8 @@ describe('Unit Tests: HauptfensterComponent', () => {
     detectChanges: false,
     providers: [
       {provide: WidgetsConfigService, useValue: createSpyObject(WidgetsConfigService)},
-      {provide: BrowserVersionService, useValue: createSpyObject(BrowserVersionService)}
+      {provide: BrowserVersionService, useValue: createSpyObject(BrowserVersionService)},
+      provideRouter([])
     ],
     overrideComponents: [
       [
@@ -112,12 +89,14 @@ describe('Unit Tests: HauptfensterComponent', () => {
         {
           set: {
             imports: [
-              CommonModule,
-              ButtonModule,
-              MegaMenuStubComponent,
-              MegaMenuSubStubComponent,
+              NgTemplateOutlet,
+              RouterLink,
               SkipLinksStubComponent,
-              MessageStubComponent
+              KernAlert,
+              KernBody,
+              KernIcon,
+              KernLabel,
+              KernTitle
             ]
           }
         }
@@ -209,13 +188,15 @@ describe('Unit Tests: HauptfensterComponent', () => {
     const warning = spectator.query('.isy-hauptfenster-browser-warning') as HTMLElement;
 
     expect(warning).not.toBeNull();
-    expect(warning.getAttribute('role')).toEqual('alert');
-    expect(warning.getAttribute('aria-live')).toEqual('assertive');
-    expect(warning.getAttribute('aria-atomic')).toEqual('true');
+    const alert = warning.querySelector('.kern-alert--warning');
+    expect(alert?.getAttribute('role')).toEqual('alert');
+    expect(warning.querySelector('.kern-icon--warning')?.getAttribute('aria-hidden')).toBe('true');
     expect(warning.textContent).toContain('Google Chrome 1.0.0');
     expect(warning.textContent).toContain('wird von dieser Anwendung nicht unterstützt');
     expect(warning.textContent).toContain('Google Chrome ab Version 112');
     expect(warning.textContent).toContain('Microsoft Edge ab Version 112');
+    spectator.detectChanges();
+    expect(warning.querySelector('[role="alert"]')).toBe(alert);
   });
 
   it('should display the fallback browser text when the unsupported browser cannot be detected', () => {
@@ -258,6 +239,12 @@ describe('Unit Tests: HauptfensterComponent', () => {
     expect(translatedMessage).toContain('is not supported by this application');
     expect(translatedMessage).toContain('Google Chrome version 112 or later');
     expect(translatedMessage).toContain('Microsoft Edge version 112 or later');
+
+    spectator.fixture.changeDetectorRef.detectChanges();
+    const alert = spectator.query('.isy-hauptfenster-browser-warning [role="alert"]');
+    expect(alert).toHaveText(translatedMessage);
+    spectator.fixture.changeDetectorRef.detectChanges();
+    expect(spectator.query('.isy-hauptfenster-browser-warning [role="alert"]')).toBe(alert);
   });
 
   it('should display the title input in Titelzeile', () => {
@@ -269,6 +256,81 @@ describe('Unit Tests: HauptfensterComponent', () => {
     expect((titelzeileEl.textContent ?? '').trim()).toEqual(customTitle);
   });
 
+  it('renders navigation groups, links and commands with their states', () => {
+    const command = vi.fn();
+    spectator.setInput('items', [
+      {
+        label: 'Navigation',
+        items: [
+          {
+            label: 'Group',
+            items: [
+              {label: 'Internal', routerLink: '/target', queryParams: {page: 2}, fragment: 'section'},
+              {label: 'External', url: 'https://example.org', target: '_blank'},
+              {label: 'Action', command},
+              {label: 'Disabled', url: 'https://example.org', disabled: true},
+              {label: 'Hidden', url: 'https://example.org', visible: false}
+            ]
+          }
+        ]
+      },
+      {label: 'Hidden root', visible: false},
+      {label: 'Disabled root', disabled: true}
+    ]);
+
+    const trigger = spectator.query<HTMLButtonElement>('.isy-hauptnavigation-item button')!;
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    spectator.click(trigger);
+    spectator.detectChanges();
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(spectator.query('.isy-hauptnavigation-group .kern-title')).toHaveText('Group');
+    expect(spectator.query('a[href="/target?page=2#section"]')).toHaveText('Internal');
+    expect(spectator.query('a[href="https://example.org"]')).toHaveAttribute('target', '_blank');
+    expect(spectator.query('.isy-hauptnavigation-group button[disabled]')).toHaveText('Disabled');
+    expect(spectator.query('.isy-hauptnavigation')?.textContent).not.toContain('Hidden');
+
+    const action = spectator
+      .queryAll<HTMLButtonElement>('.isy-hauptnavigation-group button')
+      .find((button) => button.textContent?.includes('Action'))!;
+    spectator.click(action);
+    spectator.detectChanges();
+    expect(command).toHaveBeenCalledOnce();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('closes the open navigation on Escape and returns focus to its trigger', () => {
+    spectator.setInput('items', [{label: 'Navigation', items: [{label: 'Group', items: [{label: 'Item'}]}]}]);
+    const trigger = spectator.query<HTMLButtonElement>('.isy-hauptnavigation-item button')!;
+    const focus = spyOn(trigger, 'focus');
+    spectator.click(trigger);
+    spectator.detectChanges();
+    spectator
+      .query('.isy-hauptnavigation-panel')!
+      .dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+    spectator.detectChanges();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(focus).toHaveBeenCalled();
+  });
+
+  it('closes the navigation when focus or a click leaves it', () => {
+    spectator.setInput('items', [{label: 'Navigation', items: [{label: 'Group', items: [{label: 'Item'}]}]}]);
+    const trigger = spectator.query<HTMLButtonElement>('.isy-hauptnavigation-item button')!;
+    spectator.click(trigger);
+    spectator.detectChanges();
+    spectator
+      .query('nav.isy-hauptnavigation')!
+      .dispatchEvent(new FocusEvent('focusout', {relatedTarget: document.body}));
+    spectator.detectChanges();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    spectator.click(trigger);
+    spectator.detectChanges();
+    document.body.click();
+    spectator.detectChanges();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('should show "Abmelden" as the title of the logout button', () => {
     const logoutButton = spectator.query('#isy-hauptfenster-logout-button') as HTMLElement;
     expect((logoutButton.textContent ?? '').trim()).toEqual('Abmelden');
@@ -276,7 +338,7 @@ describe('Unit Tests: HauptfensterComponent', () => {
 
   it('should call the logout function when the button is clicked', () => {
     const spy = spyOn(component.logoutEvent, 'emit');
-    const logoutButton = spectator.query('#isy-hauptfenster-logout-button button') as HTMLButtonElement;
+    const logoutButton = spectator.query('#isy-hauptfenster-logout-button') as HTMLButtonElement;
 
     spectator.click(logoutButton);
     expect(spy).toHaveBeenCalledWith(component.userInfo);
@@ -317,7 +379,7 @@ describe('Unit Tests: HauptfensterComponent', () => {
     spectator.detectChanges();
 
     const linksnavigation = spectator.query('.isy-hauptfenster-linksnavigation') as HTMLElement;
-    const collapseButton = linksnavigation.querySelector('.p-button-text') as HTMLElement;
+    const collapseButton = linksnavigation.querySelector('button') as HTMLElement;
 
     spectator.click(collapseButton);
     spectator.detectChanges();
@@ -341,7 +403,7 @@ describe('Unit Tests: HauptfensterComponent', () => {
     spectator.detectChanges();
 
     const informationsbereich = spectator.query('.isy-hauptfenster-informationsbereich') as HTMLElement;
-    const collapseButton = informationsbereich.querySelector('.p-button-text') as HTMLElement;
+    const collapseButton = informationsbereich.querySelector('button') as HTMLElement;
 
     spectator.click(collapseButton);
     spectator.detectChanges();
@@ -365,10 +427,81 @@ describe('Unit Tests: HauptfensterComponent', () => {
     spectator.setInput('linksNavigationTitle', 'Custom Title');
     spectator.detectChanges();
 
-    const labelElement = spectator.query('span.font-bold') as HTMLElement;
+    const labelElement = spectator.query('.sidebar-nav-title span') as HTMLElement;
     expect(labelElement).toBeTruthy();
     expect(labelElement.textContent).toContain('Custom Title');
   });
+
+  it('updates both sidebar controls and does not render null IDs', () => {
+    spectator.setInput({showLinksnavigation: true, showInformationsbereich: true});
+    const left = spectator.query<HTMLButtonElement>('.sidebar-nav-header button')!;
+    const right = spectator.query<HTMLButtonElement>('.sidebar-info-header button')!;
+    expect(spectator.query('[id="null"]')).toBeNull();
+    expect(left).toHaveAttribute('type', 'button');
+    expect(right).toHaveAttribute('type', 'button');
+    expect(left).toHaveAttribute('aria-controls', 'open-links-navigation');
+    expect(right).toHaveAttribute('aria-controls', 'open-informationsbereich');
+    expect(left).toHaveAttribute('aria-expanded', 'true');
+    expect(right).toHaveAttribute('aria-expanded', 'true');
+    expect(left.querySelector('kern-icon .kern-icon--chevron-left')).toHaveAttribute('aria-hidden', 'true');
+    expect(right.querySelector('kern-icon .kern-icon--chevron-right')).toHaveAttribute('aria-hidden', 'true');
+
+    spectator.click(left);
+    spectator.click(right);
+    spectator.detectChanges();
+
+    expect(left).toHaveAttribute('aria-expanded', 'false');
+    expect(right).toHaveAttribute('aria-expanded', 'false');
+    expect(left.querySelector('.kern-icon--chevron-right')).toBeTruthy();
+    expect(right.querySelector('.kern-icon--chevron-left')).toBeTruthy();
+    expect(spectator.query('#open-links-navigation')).toHaveAttribute('hidden');
+    expect(spectator.query('#open-informationsbereich')).toHaveAttribute('hidden');
+
+    spectator.click(left);
+    spectator.click(right);
+    spectator.detectChanges();
+
+    expect(left).toHaveAttribute('aria-expanded', 'true');
+    expect(right).toHaveAttribute('aria-expanded', 'true');
+    expect(left.querySelector('.kern-icon--chevron-left')).toBeTruthy();
+    expect(right.querySelector('.kern-icon--chevron-right')).toBeTruthy();
+    expect(spectator.query('#open-links-navigation')).not.toHaveAttribute('hidden');
+    expect(spectator.query('#open-informationsbereich')).not.toHaveAttribute('hidden');
+    expect(spectator.query('[id="null"]')).toBeNull();
+  });
+
+  it('focuses the real sidebar header and projected content after toggling', fakeAsync(() => {
+    spectator.setInput({showLinksnavigation: true, showInformationsbereich: true});
+    const left = spectator.query<HTMLButtonElement>('.sidebar-nav-header button')!;
+    const right = spectator.query<HTMLButtonElement>('.sidebar-info-header button')!;
+    const leftLink = document.createElement('a');
+    leftLink.href = '#left';
+    const rightButton = document.createElement('button');
+    spectator.query('#open-links-navigation')!.appendChild(leftLink);
+    spectator.query('#open-informationsbereich')!.appendChild(rightButton);
+    const leftHeaderFocus = spyOn(left, 'focus');
+    const rightHeaderFocus = spyOn(right, 'focus');
+    const leftContentFocus = spyOn(leftLink, 'focus');
+    const rightContentFocus = spyOn(rightButton, 'focus');
+
+    spectator.click(left);
+    spectator.detectChanges();
+    tick();
+    expect(leftHeaderFocus).toHaveBeenCalled();
+    spectator.click(left);
+    spectator.detectChanges();
+    tick();
+    expect(leftContentFocus).toHaveBeenCalled();
+
+    spectator.click(right);
+    spectator.detectChanges();
+    tick();
+    expect(rightHeaderFocus).toHaveBeenCalled();
+    spectator.click(right);
+    spectator.detectChanges();
+    tick();
+    expect(rightContentFocus).toHaveBeenCalled();
+  }));
 
   it('should focus the first focusable element in links navigation header when sidebar is collapsed', fakeAsync(() => {
     const container = document.createElement('div');
@@ -483,8 +616,8 @@ describe('Integration Test: HauptfensterComponent', () => {
 
   const createComponent = createComponentFactory({
     component: HauptfensterComponent,
-    imports: [ButtonModule],
     providers: [
+      provideRouter([]),
       {
         provide: BrowserVersionService,
         useValue: {
@@ -543,9 +676,9 @@ describe('Integration Test: HauptfensterComponent', () => {
       }
     });
 
-    const logoutButton = spectator.query('#isy-hauptfenster-logout-button button') as HTMLButtonElement;
+    const logoutButton = spectator.query('#isy-hauptfenster-logout-button') as HTMLButtonElement;
 
-    expect(logoutButton).toHaveClass('p-button-outlined');
+    expect(logoutButton).toHaveClass('kern-btn--secondary');
   });
 
   it('should not have outlined style when outlinedLogoutButton is false', () => {
@@ -555,8 +688,8 @@ describe('Integration Test: HauptfensterComponent', () => {
       }
     });
 
-    const logoutButton = spectator.query('#isy-hauptfenster-logout-button button') as HTMLButtonElement;
+    const logoutButton = spectator.query('#isy-hauptfenster-logout-button') as HTMLButtonElement;
 
-    expect(logoutButton).not.toHaveClass('p-button-outlined');
+    expect(logoutButton).toHaveClass('kern-btn--primary');
   });
 });

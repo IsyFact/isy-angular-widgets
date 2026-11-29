@@ -66,8 +66,7 @@ const CENTER_DIVISOR = 2;
  *
  * Navigation is strictly geometric (based on measured bounding rects), supports
  * selection-follows-focus and skips disabled cells. The component owns its own
- * `keydown` handling instead of relying on PrimeNG's `p-selectButton`, which has no
- * notion of a 2D grid geometry.
+ * `keydown` handling for the 2D grid geometry.
  * @internal
  */
 @Component({

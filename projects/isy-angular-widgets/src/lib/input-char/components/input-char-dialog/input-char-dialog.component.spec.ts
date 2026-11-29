@@ -2,10 +2,7 @@ import {InputCharDialogComponent} from './input-char-dialog.component';
 import {By} from '@angular/platform-browser';
 import {InputCharSelection, Schriftzeichengruppe, Zeichenobjekt} from '../../model/model';
 import sonderzeichenliste from '../../sonderzeichenliste.json';
-import {SelectButtonModule} from 'primeng/selectbutton';
-import {AccordionModule} from 'primeng/accordion';
 import {createComponentFactory, createSpyObject, Spectator, SpyObject} from '@ngneat/spectator/vitest';
-import {FormsModule} from '@angular/forms';
 import {InputCharPreviewComponent} from '../input-char-preview/input-char-preview.component';
 import {ComponentFixture} from '@angular/core/testing';
 import {MultiSelectButtonComponent} from '../multi-select-button/multi-select-button.component';
@@ -100,7 +97,6 @@ describe('Unit Tests: InputCharDialogComponent', () => {
 
   const createComponent = createComponentFactory({
     component: InputCharDialogComponent,
-    imports: [AccordionModule, SelectButtonModule, FormsModule],
     providers: [CharacterService, {provide: WidgetsConfigService, useValue: createSpyObject(WidgetsConfigService)}],
     detectChanges: false,
     overrideComponents: [
@@ -302,7 +298,22 @@ describe('Unit Tests: InputCharDialogComponent', () => {
 
     expect(button).toBeTruthy();
     expect(button.innerHTML).toContain(insertLabel);
-    expect(button.classList.contains('isy-print-hide')).toBe(true);
+    expect(button.closest('.isy-print-hide')).toBeTruthy();
+  });
+
+  it('disables the kit insert button without a selection and emits the selected character on click', () => {
+    spectator.setInput('charList', []);
+    render();
+    const button = spectator.query<HTMLButtonElement>('.lower-right-panel button')!;
+    expect(button.disabled).toBe(true);
+
+    const character = sonderzeichenListe[0];
+    spectator.setInput('charList', [character]);
+    render();
+    const insertSpy = spyOn(component.insertCharacter, 'emit');
+    expect(button.disabled).toBe(false);
+    button.click();
+    expect(insertSpy).toHaveBeenCalledWith(character.zeichen);
   });
 
   it('should filter characters correctly by base (all bases in one spec)', () => {
@@ -339,7 +350,7 @@ describe('Unit Tests: InputCharDialogComponent', () => {
 describe('Integration Tests: InputCharDialogComponent', () => {
   const createComponent = createComponentFactory({
     component: InputCharDialogComponent,
-    imports: [AccordionModule, SelectButtonModule, FormsModule, InputCharPreviewComponent, MultiSelectButtonComponent],
+    imports: [InputCharPreviewComponent, MultiSelectButtonComponent],
     providers: [WidgetsConfigService, CharacterService]
   });
 
@@ -361,21 +372,21 @@ describe('Integration Tests: InputCharDialogComponent', () => {
   };
 
   const selectSchriftzeichengruppe = (schriftzeichengruppe: Schriftzeichengruppe): void => {
-    selectOption('.charset-selectbutton-1 p-togglebutton', String(schriftzeichengruppe));
+    selectOption('.charset-selectbutton-1 [data-filter-value]', String(schriftzeichengruppe));
   };
 
   const selectBasis = (basis: string): void => {
-    selectOption('.charset-selectbutton-0 p-togglebutton', basis);
+    selectOption('.charset-selectbutton-0 [data-filter-value]', basis);
   };
 
   it(`should show ${bases.length} available bases`, () => {
-    const baseButtons = spectator.queryAll('.charset-selectbutton-0 p-togglebutton');
+    const baseButtons = spectator.queryAll('.charset-selectbutton-0 [data-filter-value]');
 
     expect(baseButtons).toHaveLength(bases.length);
   });
 
   it(`should show ${groups.length} available groups`, () => {
-    const groupButtons = spectator.queryAll('.charset-selectbutton-1 p-togglebutton');
+    const groupButtons = spectator.queryAll('.charset-selectbutton-1 [data-filter-value]');
 
     expect(groupButtons).toHaveLength(groups.length);
   });
@@ -426,7 +437,7 @@ describe('Integration Tests: InputCharDialogComponent', () => {
 
   describe('ESC focus return', () => {
     const filterHeaders = (): HTMLElement[] =>
-      Array.from(spectator.element.querySelectorAll<HTMLElement>('p-accordion-header'));
+      Array.from(spectator.element.querySelectorAll<HTMLElement>('.input-char-filter-header'));
 
     const makeEsc = (): KeyboardEvent => {
       const event = new KeyboardEvent('keydown', {key: 'Escape', cancelable: true, bubbles: true});
@@ -500,10 +511,12 @@ describe('Integration Tests: InputCharDialogComponent', () => {
     };
 
     it('returns focus from a filter value to its accordion header on ESC (left panel)', () => {
-      const value = spectator.element.querySelector('.charset-selectbutton-0 p-togglebutton') as HTMLElement;
+      const value = spectator.element.querySelector('.charset-selectbutton-0 [data-filter-value]') as HTMLElement;
       expect(value).toBeTruthy();
 
-      const header = value.closest('p-accordion-panel')?.querySelector('p-accordion-header') as HTMLElement;
+      const header = value
+        .closest('.input-char-filter-panel')
+        ?.querySelector('.input-char-filter-header') as HTMLElement;
       const focusSpy = spyOn(header, 'focus');
 
       const event = escFrom(value);
@@ -525,7 +538,8 @@ describe('Integration Tests: InputCharDialogComponent', () => {
 
     it('lets ESC close the dialog when focus is on a value outside any accordion section', () => {
       // A filter value (toggle button) that is not nested inside an accordion panel.
-      const detachedValue = document.createElement('p-togglebutton');
+      const detachedValue = document.createElement('button');
+      detachedValue.setAttribute('data-filter-value', '');
 
       const event = escFrom(detachedValue);
       spectator.component.onFilterEscape(event);
@@ -539,7 +553,7 @@ describe('Integration Tests: InputCharDialogComponent', () => {
     it('moves focus into the grid grid-cols-12 gap-4 when a filter value is activated via keyboard', async () => {
       const grid = spectator.component.gridComponent!;
       const focusSpy = spyOn(grid, 'focusActiveCell');
-      const toggle = spectator.element.querySelector('p-togglebutton') as HTMLElement;
+      const toggle = spectator.element.querySelector('[data-filter-value]') as HTMLElement;
 
       expect(toggle).toBeTruthy();
 
@@ -553,7 +567,7 @@ describe('Integration Tests: InputCharDialogComponent', () => {
     it('does not move focus into the grid grid-cols-12 gap-4 when an accordion header is toggled', async () => {
       const grid = spectator.component.gridComponent!;
       const focusSpy = spyOn(grid, 'focusActiveCell');
-      const header = spectator.element.querySelector('p-accordion-header') as HTMLElement;
+      const header = spectator.element.querySelector('.input-char-filter-header') as HTMLElement;
 
       expect(header).toBeTruthy();
 

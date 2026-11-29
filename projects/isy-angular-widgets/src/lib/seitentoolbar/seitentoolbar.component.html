@@ -1,20 +1,29 @@
 @if (showSidebar) {
-  <p-toolbar class="dont-print" [class.isy-seiten-toolbar-responsive]="responsive">
-    <div class="p-toolbar-left">
-      <p-button
-        class="isy-seiten-toolbar-home-button"
-        [link]="true"
-        [label]="sidebarHomeButtonLabel"
-        [ariaLabel]="effectiveSidebarHomeButtonAriaLabel"
-        icon="pi pi-arrow-circle-left"
-        (onClick)="navigateHome()"
-      />
+  <div
+    class="isy-seiten-toolbar dont-print kern-flex kern-flex-wrap kern-align-items-center kern-justify-content-between kern-gap-sm"
+    [class.isy-seiten-toolbar-responsive]="responsive"
+  >
+    <div
+      class="isy-seiten-toolbar-left kern-flex kern-align-items-center kern-min-w-0 kern-max-w-full kern-flex-shrink-0"
+    >
+      <span class="isy-seiten-toolbar-home-button">
+        <kern-button variant="tertiary" iconLeft="arrow-back" (clickEvent)="navigateHome()">
+          <span class="isy-seiten-toolbar-accessible-label">{{ effectiveSidebarHomeButtonAriaLabel }}</span>
+          @if (sidebarHomeButtonLabel) {
+            <span class="isy-seiten-toolbar-home-label" aria-hidden="true">{{ sidebarHomeButtonLabel }}</span>
+          }
+        </kern-button>
+      </span>
     </div>
-    <div class="p-toolbar-middle">
+    <div
+      class="isy-seiten-toolbar-middle kern-flex kern-align-items-center kern-min-w-0 kern-max-w-full kern-flex-shrink-0"
+    >
       <ng-content select="[middle]"></ng-content>
     </div>
-    <div class="p-toolbar-right">
+    <div
+      class="isy-seiten-toolbar-right kern-flex kern-align-items-center kern-min-w-0 kern-max-w-full kern-flex-shrink-0"
+    >
       <ng-content select="[right]"></ng-content>
     </div>
-  </p-toolbar>
+  </div>
 }

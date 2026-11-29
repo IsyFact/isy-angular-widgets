@@ -18,7 +18,7 @@
 import {Selector, ClientFunction} from 'testcafe';
 
 const DEMO_URL = 'http://localhost:4200';
-const CHARACTER_LIST_SELECTOR = '.p-dialog-content .character-listbox';
+const CHARACTER_LIST_SELECTOR = '.input-char-picker-body .character-listbox';
 
 fixture('InputCharPickerHost Focus and Visibility').page(DEMO_URL);
 
@@ -63,6 +63,11 @@ const setAttributeOnElement = ClientFunction((selector, attribute, value) => {
  */
 const dispatchDocumentClick = ClientFunction(() => {
   document.body.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+});
+
+const focusBaseFilter = ClientFunction((value) => {
+  const options = Array.from(document.querySelectorAll('.charset-selectbutton-0 [role="radio"]'));
+  options.find((option) => option.textContent.trim() === value)?.focus();
 });
 
 /**
@@ -122,7 +127,7 @@ test('should not restore focus when the trigger button is disabled after picker 
   await setAttributeOnElement('isy-input-char button', 'disabled', 'disabled');
 
   // Close the picker (e.g., via dialog close button or ESC)
-  const closeButton = Selector('p-dialog .p-dialog-header-close');
+  const closeButton = Selector('dialog .input-char-picker-close');
   if (await closeButton.exists) {
     await t.click(closeButton);
   } else {
@@ -172,7 +177,7 @@ test('should close the picker when the trigger element becomes invisible after d
   await t.wait(300);
 
   // The picker should now be closed since the trigger element is not visible
-  const pickerDialog = Selector('isy-input-char-picker-host .p-dialog');
+  const pickerDialog = Selector('isy-input-char-picker-host dialog[open]');
   await t.expect(pickerDialog.exists).notOk('Picker dialog should be closed when trigger element is invisible');
 });
 
@@ -204,4 +209,26 @@ test('should keep the character list scrollable at a 320px viewport width', asyn
 
 test('should keep the character list scrollable in a normal desktop viewport', async (t) => {
   await assertCharacterListIsScrollable(t, 1280, 800);
+});
+
+test('should filter and return focus through the keyboard before closing the picker', async (t) => {
+  await t.resizeWindow(1280, 800);
+  await t.navigateTo(`${DEMO_URL}/isy-angular-components`);
+
+  const trigger = Selector('isy-input-char button').nth(0);
+  const header = Selector('.input-char-filter-header').nth(0);
+  const gridOption = Selector('.character-listbox [role="option"]').withAttribute('tabindex', '0');
+
+  await t.click(trigger);
+  await t.click(header);
+  await focusBaseFilter('E');
+  await t.pressKey('enter');
+  await t.expect(gridOption.focused).ok('Selecting a filter with the keyboard should focus the grid');
+  await t.expect(Selector('.character-listbox [role="option"]').count).eql(44);
+  await t.pressKey('esc');
+  await t.expect(header.focused).ok('Escape should return focus to the filter header');
+  await t.expect(Selector('dialog[open]').exists).ok();
+  await t.pressKey('esc');
+  await t.expect(Selector('dialog[open]').exists).notOk();
+  await t.expect(trigger.focused).ok('Closing should return focus to the trigger');
 });

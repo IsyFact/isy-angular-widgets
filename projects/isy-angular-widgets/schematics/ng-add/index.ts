@@ -1,6 +1,11 @@
 import {Rule, SchematicContext, SchematicsException, Tree} from '@angular-devkit/schematics';
 import {NodePackageInstallTask} from '@angular-devkit/schematics/tasks';
-import {addDevPackageToPackageJson, addPackageToPackageJson, addScriptToPackageJson} from './package-config';
+import {
+  addDevPackageToPackageJson,
+  addPackageToPackageJson,
+  addScriptToPackageJson,
+  getPackageVersionFromPackageJson
+} from './package-config';
 import {Schema} from './schema';
 
 // Node Buffer (isyTranslation) is not supported in Browser context but schematics is executed with node and not with browser
@@ -827,6 +832,17 @@ export function ngAdd(options: Schema): Rule {
 
     addPackageToPackageJson(tree, '@angular/common', '^22.0.0');
     addPackageToPackageJson(tree, '@angular/core', '^22.0.0');
+    if (!getPackageVersionFromPackageJson(tree, '@angular/localize')) {
+      addPackageToPackageJson(
+        tree,
+        '@angular/localize',
+        getPackageVersionFromPackageJson(tree, '@angular/core') ?? '^22.0.0'
+      );
+    }
+    addPackageToPackageJson(tree, '@kern-ux/native', '2.9.0');
+    if (!getPackageVersionFromPackageJson(tree, '@kern-ux-annex/kern-angular-kit')) {
+      addPackageToPackageJson(tree, '@kern-ux-annex/kern-angular-kit', '1.8.0');
+    }
     addPackageToPackageJson(tree, 'primeicons', '^7.0.0');
     addPackageToPackageJson(tree, 'primeng', '^21.1.3');
     addPackageToPackageJson(tree, '@primeuix/themes', '^2.0.3');

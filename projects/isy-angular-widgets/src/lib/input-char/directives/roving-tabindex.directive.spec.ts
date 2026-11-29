@@ -17,7 +17,7 @@ import {RovingTabindexDirective} from './roving-tabindex.directive';
       (escape)="escaped.push($event)"
     >
       <button id="a">A</button>
-      <button id="b" [disabled]="disabledB">B</button>
+      <div [hidden]="hiddenB"><button id="b" [disabled]="disabledB">B</button></div>
       <button id="c">C</button>
     </div>
   `
@@ -25,6 +25,7 @@ import {RovingTabindexDirective} from './roving-tabindex.directive';
 class HostComponent {
   wrap = true;
   disabledB = false;
+  hiddenB = false;
   activated: HTMLElement[] = [];
   escaped: KeyboardEvent[] = [];
 }
@@ -97,6 +98,21 @@ describe('RovingTabindexDirective', () => {
     expect(tabindexOf('a')).toBe('-1');
     expect(tabindexOf('b')).toBe('0');
     expect(focusSpy).toHaveBeenCalled();
+  });
+
+  it('updates the tab stops when an accordion section becomes visible', async () => {
+    spectator.component.hiddenB = true;
+    spectator.fixture.changeDetectorRef.markForCheck();
+    spectator.fixture.detectChanges(false);
+    await Promise.resolve();
+    pressKey('a', 'ArrowDown');
+    expect([tabindexOf('a'), tabindexOf('b'), tabindexOf('c')], 'hidden').toEqual(['-1', '-1', '0']);
+
+    spectator.component.hiddenB = false;
+    spectator.fixture.changeDetectorRef.markForCheck();
+    spectator.fixture.detectChanges(false);
+    await Promise.resolve();
+    expect([tabindexOf('a'), tabindexOf('b'), tabindexOf('c')], 'shown').toEqual(['-1', '-1', '0']);
   });
 
   it('should move the tab stop forward on ArrowRight', () => {

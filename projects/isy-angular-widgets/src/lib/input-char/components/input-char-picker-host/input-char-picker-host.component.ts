@@ -1,14 +1,18 @@
 import {
   afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   HostListener,
   inject,
   Injector,
-  OnDestroy
+  OnDestroy,
+  viewChild
 } from '@angular/core';
-import {DialogModule} from 'primeng/dialog';
+import {CdkDrag, CdkDragHandle} from '@angular/cdk/drag-drop';
+import {KernIcon, KernTitle} from '@kern-ux-annex/kern-angular-kit';
 import {InputCharDialogComponent} from '../input-char-dialog/input-char-dialog.component';
 import {CharacterService} from '../../services/character.service';
 import {WidgetsConfigService} from '../../../i18n/widgets-config.service';
@@ -20,7 +24,7 @@ import type {InputCharSelection} from '../../model/model';
   selector: 'isy-input-char-picker-host',
   templateUrl: './input-char-picker-host.component.html',
   styleUrls: ['./input-char-picker-host.component.scss'],
-  imports: [DialogModule, InputCharDialogComponent],
+  imports: [CdkDrag, CdkDragHandle, InputCharDialogComponent, KernIcon, KernTitle],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class InputCharPickerHostComponent implements OnDestroy {
@@ -33,6 +37,44 @@ export class InputCharPickerHostComponent implements OnDestroy {
   private readonly injector = inject(Injector);
 
   private triggerCheckTimer?: ReturnType<typeof setTimeout>;
+
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+
+  private readonly drag = viewChild(CdkDrag);
+
+  private wasVisible = false;
+
+  private openModal?: boolean;
+
+  constructor() {
+    afterRenderEffect({
+      mixedReadWrite: () => {
+        const dialog = this.dialog()?.nativeElement;
+        const state = this.pickerService.state();
+        const visible = this.pickerService.visible();
+
+        if (visible && state && dialog) {
+          if (dialog.open && this.openModal !== state.modal) {
+            dialog.close();
+          }
+          if (!dialog.open) {
+            this.drag()?.reset();
+            dialog.style.width = state.width;
+            dialog.style.height = state.height;
+            if (state.modal) {
+              dialog.showModal();
+            } else {
+              dialog.show();
+            }
+            this.openModal = state.modal;
+          }
+          this.wasVisible = true;
+        } else if (!visible && this.wasVisible) {
+          this.onDialogClose();
+        }
+      }
+    });
+  }
 
   readonly allCharacters = computed(() => {
     const state = this.pickerService.state();
@@ -83,6 +125,12 @@ export class InputCharPickerHostComponent implements OnDestroy {
     const state = this.pickerService.state();
     const triggerElement = this.pickerService.getTriggerElement();
 
+    this.wasVisible = false;
+    this.openModal = undefined;
+    const dialog = this.dialog()?.nativeElement;
+    if (dialog?.open) {
+      dialog.close();
+    }
     this.pickerService.close();
 
     if (triggerElement && this.isElementAvailable(triggerElement) && !this.isDisabledButton(triggerElement)) {
@@ -90,6 +138,40 @@ export class InputCharPickerHostComponent implements OnDestroy {
     }
 
     this.pickerService.finishClose(state);
+  }
+
+  onDialogKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') {
+      return;
+    }
+    event.preventDefault();
+    if (this.pickerService.state()?.closeOnEscape) {
+      this.onDialogClose();
+    }
+  }
+
+  onDialogCancel(event: Event): void {
+    event.preventDefault();
+    if (this.pickerService.state()?.closeOnEscape) {
+      this.onDialogClose();
+    }
+  }
+
+  onBackdropClick(event: MouseEvent): void {
+    const state = this.pickerService.state();
+    const dialog = event.currentTarget;
+    if (!(dialog instanceof HTMLDialogElement) || event.target !== dialog || !state?.modal || !state.dismissableMask) {
+      return;
+    }
+    const bounds = dialog.getBoundingClientRect();
+    if (
+      event.clientX < bounds.left ||
+      event.clientX > bounds.right ||
+      event.clientY < bounds.top ||
+      event.clientY > bounds.bottom
+    ) {
+      this.onDialogClose();
+    }
   }
 
   private closeWhenTriggerIsUnavailable(): void {

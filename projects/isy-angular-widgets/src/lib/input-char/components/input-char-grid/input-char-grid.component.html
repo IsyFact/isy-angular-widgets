@@ -8,7 +8,7 @@
 <div
   #listbox
   role="listbox"
-  class="character-listbox"
+  class="character-listbox kern-flex kern-flex-wrap kern-align-content-start kern-h-full kern-overflow-y-auto"
   [attr.aria-label]="ariaLabel"
   [attr.tabindex]="characters.length === 0 ? -1 : null"
 >
@@ -17,7 +17,7 @@
     <div
       #cell
       role="option"
-      class="character-option"
+      class="character-option kern-flex kern-align-items-center kern-justify-content-center"
       [class.selected]="zeichenObjekt === selected"
       [class.disabled]="isDisabled(zeichenObjekt)"
       [attr.aria-selected]="zeichenObjekt === selected ? 'true' : 'false'"

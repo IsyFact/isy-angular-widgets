@@ -1,20 +1,32 @@
-<p-inputmask
-  [readonly]="readonly"
-  [disabled]="disabled"
-  (inputChange)="onInputChange($event)"
-  (onBlur)="onBlur()"
-  (onComplete)="onComplete()"
-  (onKeydown)="onKeydown($event)"
-  mask="**.**.****"
-  [ngModel]="inputValue"
-  (ngModelChange)="onModelChange($event)"
-  [ngModelOptions]="{standalone: true}"
-  characterPattern="^[x]"
-  [placeholder]="placeholder"
-  [inputId]="inputId!"
-  [autoClear]="false"
-  styleClass="w-full"
-  [invalid]="isInvalid"
-  [required]="isRequired"
-  [ariaRequired]="isRequired"
-/>
+<fieldset class="kern-fieldset" [attr.aria-describedby]="wrapperDescribedBy" (focusout)="onGroupFocusOut($event)">
+  <legend kernLabel [class.visually-hidden]="!!wrapperLabel">
+    {{ wrapperLabel || inputLabel || configService.getTranslation('incompleteDate.label') }}
+  </legend>
+  <div class="kern-fieldset__body kern-fieldset__body--horizontal">
+    @for (part of parts; track part.key) {
+      <div class="kern-form-input">
+        <label kernLabel [for]="part.key === 'day' ? fieldId : fieldId + '-' + part.key">
+          {{ configService.getTranslation('incompleteDate.' + part.key) }}
+        </label>
+        <input
+          type="text"
+          class="kern-form-input__input"
+          [class.kern-form-input__input--width-2]="part.width === 2"
+          [class.kern-form-input__input--width-4]="part.width === 4"
+          [class.kern-form-input__input--error]="!!wrapperInvalid || isInvalid"
+          [id]="part.key === 'day' ? fieldId : fieldId + '-' + part.key"
+          [value]="this[part.key]"
+          [attr.maxlength]="part.width"
+          [readonly]="readonly"
+          [disabled]="disabled"
+          [required]="isRequired"
+          [attr.aria-required]="isRequired ? 'true' : null"
+          [attr.aria-invalid]="wrapperInvalid || (isInvalid ? 'true' : null)"
+          [attr.aria-describedby]="wrapperDescribedBy"
+          [attr.aria-errormessage]="wrapperErrorMessage"
+          (input)="onPartInput(part.key, $event)"
+        />
+      </div>
+    }
+  </div>
+</fieldset>

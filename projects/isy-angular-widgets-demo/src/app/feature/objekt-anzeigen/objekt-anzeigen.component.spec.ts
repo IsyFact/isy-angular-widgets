@@ -127,7 +127,10 @@ describe('Integration Tests: ObjektAnzeigenComponent', () => {
     expect(inputFields.gender.nativeElement.innerText).toEqual('Männlich');
     expect(inputFields.phoneNumber.nativeElement.value).toEqual('');
     expect(inputFields.birthDate.nativeElement.value).toEqual('03.08.1980');
-    expect(inputFields.dateOfEntry.nativeElement.value).toEqual('xx.xx.2000');
+    const dateOfEntryParts = ['#date-of-entry', '#date-of-entry-month', '#date-of-entry-year'].map(
+      (selector) => (debugElement.query(By.css(selector)).nativeElement as HTMLInputElement).value
+    );
+    expect(dateOfEntryParts.join('.')).toEqual('xx.xx.2000');
     expect(inputFields.dateOfDeparture.nativeElement.value).toEqual('xx.xx.2024');
     expect(inputFields.identityCardExpirationDate.nativeElement.value).toEqual('');
     expect(inputFields.passportExpirationDate.nativeElement.value).toEqual('');
