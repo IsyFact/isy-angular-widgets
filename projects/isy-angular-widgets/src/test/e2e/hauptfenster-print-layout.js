@@ -37,7 +37,8 @@ const getElementBounds = ClientFunction((selector) => {
     right: bounds.right,
     bottom: bounds.bottom,
     width: bounds.width,
-    height: bounds.height
+    height: bounds.height,
+    minHeight: getComputedStyle(element).minHeight
   };
 });
 
@@ -123,15 +124,14 @@ test('should release content into the print page flow when print media is applie
     const shell = await getElementBounds('.isy-hauptfenster');
     const content = await getElementBounds('.isy-hauptfenster-inhaltsbereich');
     const main = await getElementBounds('.isy-hauptfenster-inhaltsbereich > main');
-    const viewportHeight = await getViewportHeight();
 
     // Verify print mode layout
     await t.expect(shell).ok('Shell element should exist');
     await t.expect(content).ok('Content element should exist');
     await t.expect(main).ok('Main element should exist');
 
-    // Shell should NOT fill viewport in print mode (content flows)
-    await t.expect(shell.height).lt(viewportHeight, 'Shell height should be < viewport height in print mode');
+    // Shell should not retain the screen-only viewport minimum height.
+    await t.expect(shell.minHeight).eql('0px', 'Shell min-height should be removed in print mode');
 
     // Main should be aligned with content (no header offset in print)
     await t.expect(main.top).eql(content.top, 'Main top should align with content top in print mode');

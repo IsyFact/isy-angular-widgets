@@ -100,6 +100,7 @@
     "vite": "^8.1.5",
     "tailwindcss": "^4.2.4",
     "tailwindcss-primeui": "^0.6.1",
+    "testcafe": "3.7.8",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.67.0",
     "vitest": "^4.0.8"
