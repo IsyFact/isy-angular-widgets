@@ -1,4 +1,4 @@
-# 22.2.0-next.1 - (25.11.2026)
+# 22.2.0-next.1 - 25.11.2026
 ## Features
 - IFS-5895: Der dokumentierte FormWrapper-Slot `isyFormWrapperLabel` ermöglicht Zusatzinhalt neben der Beschriftung in Standard- und Ifta-Darstellung
 - IFS-5390: Die CI-Workflows führen die Tests der Bibliothek und Demo-Anwendung mit Vitest aus
@@ -47,6 +47,56 @@
 ## Breaking Changes
 - IFS-5476: Die Bibliothek und Demo-Anwendung wurden von PrimeFlex auf Tailwind CSS migriert
 - IFS-5533: Upgrade der Angularversion von 21 auf 22 (Detaillierte Migrationshinweise sind im [MIGRATION.md](projects/isy-angular-widgets/MIGRATION.md) zu finden)
+## Features
+- IFS-5527: Responsives Verhalten für die Seitentoolbar wurde über das Attribut `responsive` ergänzt, wobei bei Bildschirmbreiten bis `320 px` das sichtbare Label des Home-/Zurück-Buttons ausgeblendet wird
+- IFS-5526: Responsives Verhalten für das Hauptfenster wurde über das Attribut `responsive` ergänzt
+- IFS-3588: Die Tastatur- und Maussteuerung des Sonderzeichenpickers wurde überarbeitet
+  * Das Zeichenraster ist nun eine eigene Listbox (`role="listbox"`/`role="option"`) mit Roving-Tabindex statt des PrimeNG-`p-selectButton`
+  * Navigation erfolgt positionsbasiert (gemessene Geometrie): Pfeiltasten bewegen Fokus und Auswahl gemeinsam, ohne Zeilenumbruch am Rand und unter Überspringen deaktivierter Zellen
+  * `Home`/`End` springen zur ersten/letzten Zelle, `PageUp`/`PageDown` seitenweise; `Enter` fügt das Zeichen ein, `Space` wählt nur aus
+  * Mausbedienung bleibt gleichwertig: Klick wählt aus, Einfügen erfolgt über den Einfügen-Button
+  * Das Filter-Panel ist ein einzelner Tab-Stopp; der Dialog wird modal dargestellt, damit der Fokus innerhalb des Dialogs verbleibt
+  * Innerhalb des Filter-Panels übernimmt die `isyRovingTabindex`-Directive die Pfeiltasten-Navigation selbst (Roving-Tabindex mit eigenem Keydown-Handler in der Capture-Phase), da `p-selectButton` und das Akkordeon keine durchgängige Pfeiltasten-Steuerung bieten; `Enter`/`Space` aktivieren das fokussierte Element, deaktivierte Elemente werden übersprungen
+  * Die Pfeiltasten-Navigation im Filter-Panel folgt auch der visuellen Anordnung (`navigation="grid"`): Pfeil-hoch/ runter, bewegen den Fokus zum Element ober-/unterhalb, Pfeil-links/rechts innerhalb der Zeile
+  * Nach Auswahl eines Filterwerts (Grundzeichen/Schriftzeichengruppe) per `Enter`/`Space` springt der Fokus automatisch in das Zeichenraster; das Auf-/Zuklappen eines Accordion-Headers verschiebt den Fokus hingegen nicht
+  * `ESC` im Zeichenraster setzt den Fokus zurück auf den zuletzt aktiven Filter-Header, ohne den Dialog zu schließen
+  * `ESC` auf einem Filterwert innerhalb einer aufgeklappten Accordion-Sektion setzt den Fokus zurück auf den zugehörigen Sektions-Header (zum Wechseln der Gruppe)
+  * Neues i18n-Label `inputChar.aria.characterGrid` für die Beschriftung des Rasters
+
+# 21.4.0 - 30.11.2026
+## Features
+- IFS-5895: Der dokumentierte FormWrapper-Slot `isyFormWrapperLabel` ermöglicht Zusatzinhalt neben der Beschriftung in Standard- und Ifta-Darstellung
+- IFS-5737: Disabled-States für Buttons und Formularelemente im IsyFact-Theme wurden farblich vereinheitlicht
+## Demo-Anwendung
+- IFS-5895: Das FormWrapper-Beispiel zeigt Zusatztext und ein Info-Symbol mit Tooltip neben der Beschriftung
+- IFS-5751: Die Demo-Anwendung zeigt unter `primeng-widgets/primeng-panel#fieldset-toolbar` ein Beispiel für Eingabefeldgruppen mit Toolbar
+- IFS-5750: Die Demo-Anwendung zeigt Haupt-, Sub- und Linksnavigation in einfachen und komplexen Anwendungsbeispielen
+- IFS-5737: Die Demo-Anwendung wurde um deaktivierte Varianten für Buttons und Formularelemente ergänzt
+## Fixes
+- IFS-5894: Das IsyFact-Theme kann aus eigenen SCSS-Dateien eingebunden werden und die mitgelieferten Schriftdateien werden dabei korrekt aufgelöst
+- IFS-5860: `isy-incomplete-date` wird nach `form.reset()` vollständig auf `pristine` und `untouched` zurückgesetzt und nicht mehr fälschlich als invalid markiert
+- IFS-4836: Toast- und Inline-Meldungen verwenden helle Abstufungen der Button-Farbpaletten mit kontrastreicher dunkler Schrift sowie angepassten Schließen- und Fokusfarben
+- IFS-5832: Sonderzeichen-Dialog mit fester Höhe für den Zeichenbereich und zuverlässigem vertikalem Scrollen korrigiert
+
+# 21.3.0 - 10.09.2026
+## Features
+- IFS-5735: Demo und Dokumentation dieser Versionslinie werden nun automatisch unter `/v21/` bzw. `/v21/documentation/` veröffentlicht; der Deploy erfolgt zentral vom `develop`-Branch aus einem einzigen Pages-Artefakt
+- IFS-5736: `@isyfact/eslint-plugin`, `eslint` und `typescript-eslint` wurden auf die Version 10 angehoben`
+- IFS-5695: Der `isy-wizard` wurde um neue Input-Properties für deaktivierte Schritte erweitert:
+  * `autoDisableFutureSteps`
+  * `disabledStepTooltip`
+  * `disabledStepAriaText`
+  * `stepStates`
+  * Deaktivierte Schritte werden visuell markiert, können per Klick nicht aktiviert werden und unterstützen Tooltip- sowie Screenreader-Texte
+## Fixes
+- IFS-5702: Die Screenreader-Unterstützung der InputCharComponent wurde durch vollständige, überschreibbare ARIA-Beschriftungen verbessert
+- IFS-5714: Fallback-Text für ungültige Eingaben aus dem `WidgetsConfigService` kann nun von konsumierenden Anwendungen per Übersetzung überschrieben werden
+- IFS-2925: Das Label des `Alle`-Buttons der `InputCharComponent` wird nun bei Sprachwechsel aktualisiert
+- IFS-5717: MultiSelectButtonComponent: Aktualisierung des "Alle"-Labels bei Sprachwechsel zur Laufzeit korrigiert.
+## Dokumentation
+- IFS-5725: Die Dokumentationsstruktur des Repositories wurde überarbeitet
+
+# 21.2.0 - 04.08.2026
 ## Features
 - IFS-5527: Responsives Verhalten für die Seitentoolbar wurde über das Attribut `responsive` ergänzt, wobei bei Bildschirmbreiten bis `320 px` das sichtbare Label des Home-/Zurück-Buttons ausgeblendet wird
 - IFS-5526: Responsives Verhalten für das Hauptfenster wurde über das Attribut `responsive` ergänzt
