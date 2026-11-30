@@ -1,4 +1,4 @@
-# 21.4.0 - 
+# 21.4.0 - 30.11.2026
 ## Features
 - IFS-5895: Der dokumentierte FormWrapper-Slot `isyFormWrapperLabel` ermöglicht Zusatzinhalt neben der Beschriftung in Standard- und Ifta-Darstellung
 - IFS-5737: Disabled-States für Buttons und Formularelemente im IsyFact-Theme wurden farblich vereinheitlicht
