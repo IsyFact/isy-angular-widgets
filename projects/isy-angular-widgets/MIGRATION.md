@@ -106,6 +106,7 @@ Angular 22 verwendet für Komponenten standardmäßig `OnPush`. Betroffene Kompo
 ```json
 {
   "peerDependencies": {
+    "@angular/cdk": "^21.1.4 || ^22.0.0",
     "@angular/common": "^21.1.4 || ^22.0.0",
     "@angular/core": "^21.1.4 || ^22.0.0",
     "@primeuix/themes": "^2.0.3",
@@ -119,10 +120,24 @@ Angular 22 verwendet für Komponenten standardmäßig `OnPush`. Betroffene Kompo
 
 Bestehende Angular-21-Consumer müssen **nicht** unmittelbar auf Angular 22 migrieren. Die erweiterte Peer-Dependency bedeutet nicht, dass PrimeNG 21 Angular 22 offiziell unterstützt – die Kompatibilitätsaussage gilt nur für die im Projekt verwendeten und getesteten Komponenten. Die Verwendung der Bibliothek zusammen mit PrimeNG 22 ist nicht Bestandteil dieser Migration.
 
+### Neue Peer-Dependency `@angular/cdk`
+
+`@angular/cdk` ist jetzt als Peer-Dependency deklariert, da die Bibliothek `@angular/cdk/layout` importiert. Weil die Komponenten in einem gemeinsamen Bundle ausgeliefert werden, ist das Paket auch in Anwendungen erforderlich, die den Wizard nicht verwenden; andernfalls meldet der Dev-Server `Failed to resolve import "@angular/cdk/layout"`. Mit `--legacy-peer-deps` installiert `npm` Peer-Dependencies nicht automatisch.
+
+Für Bestandsprojekte gibt es kein `ng update`-Schematic, das `@angular/cdk` nachträgt. In Angular-22-Projekten erfolgt das Update daher in zwei Schritten:
+
+```bash
+ng update @isyfact/isy-angular-widgets --force
+npm install @angular/cdk@^22 --legacy-peer-deps
+```
+
+`--force` ist wegen des Peer-Dependency-Konflikts mit PrimeNG 21 voraussichtlich erforderlich. Die Nachinstallation von `@angular/cdk` ist nur einmalig notwendig.
+
 ### `ng-add`-Schematik
 
-- Die Schematik trägt für `@angular/common` und `@angular/core` die Angular-22-Linie (`^22.0.0`) in Zielprojekte ein; die ergänzten Angular-ESLint-Pakete wurden ebenfalls auf die 22er-Linie angehoben.
+- Die Schematik trägt für `@angular/common`, `@angular/core` und `@angular/cdk` die Angular-22-Linie (`^22.0.0`) in Zielprojekte ein; die ergänzten Angular-ESLint-Pakete wurden ebenfalls auf die 22er-Linie angehoben.
 - In erkannten Angular-22-Projekten überspringt die Schematik den automatischen `npm install`, da dieser wegen der PrimeNG-21-Peer-Dependencies mit `ERESOLVE` fehlschlägt. Stattdessen wird ein Hinweis ausgegeben, dass `npm install --legacy-peer-deps` **manuell** auszuführen ist. Für Angular 21 bleibt das bisherige Verhalten mit automatischem Install erhalten.
+- Ein zusätzlicher, unbedingt registrierter Install-Task am Ende der Schematik wurde entfernt. Er führte in Angular-22-Projekten trotz übersprungenem Install zu `ERESOLVE` und `The Schematic workflow failed.` und registrierte den Install unter Angular 21 doppelt.
 - Das Schematics-Paket wird als CommonJS ausgeliefert (`schematics/package.json` mit `"type": "commonjs"`), da die Library-Bundles als ESM veröffentlicht werden. Ohne diese Trennung schlug `ng generate @isyfact/isy-angular-widgets:ng-add` mit `exports is not defined in ES module scope` fehl.
 
 ### Bugfix im veröffentlichten Bundle
