@@ -1,3 +1,18 @@
+# 21.4.0 - 30.11.2026
+## Features
+- IFS-5895: Der dokumentierte FormWrapper-Slot `isyFormWrapperLabel` ermöglicht Zusatzinhalt neben der Beschriftung in Standard- und Ifta-Darstellung
+- IFS-5737: Disabled-States für Buttons und Formularelemente im IsyFact-Theme wurden farblich vereinheitlicht
+## Demo-Anwendung
+- IFS-5895: Das FormWrapper-Beispiel zeigt Zusatztext und ein Info-Symbol mit Tooltip neben der Beschriftung
+- IFS-5751: Die Demo-Anwendung zeigt unter `primeng-widgets/primeng-panel#fieldset-toolbar` ein Beispiel für Eingabefeldgruppen mit Toolbar
+- IFS-5750: Die Demo-Anwendung zeigt Haupt-, Sub- und Linksnavigation in einfachen und komplexen Anwendungsbeispielen
+- IFS-5737: Die Demo-Anwendung wurde um deaktivierte Varianten für Buttons und Formularelemente ergänzt
+## Fixes
+- IFS-5894: Das IsyFact-Theme kann aus eigenen SCSS-Dateien eingebunden werden und die mitgelieferten Schriftdateien werden dabei korrekt aufgelöst
+- IFS-5860: `isy-incomplete-date` wird nach `form.reset()` vollständig auf `pristine` und `untouched` zurückgesetzt und nicht mehr fälschlich als invalid markiert
+- IFS-4836: Toast- und Inline-Meldungen verwenden helle Abstufungen der Button-Farbpaletten mit kontrastreicher dunkler Schrift sowie angepassten Schließen- und Fokusfarben
+- IFS-5832: Sonderzeichen-Dialog mit fester Höhe für den Zeichenbereich und zuverlässigem vertikalem Scrollen korrigiert
+
 # 21.3.0 - 10.09.2026
 ## Features
 - IFS-5735: Demo und Dokumentation dieser Versionslinie werden nun automatisch unter `/v21/` bzw. `/v21/documentation/` veröffentlicht; der Deploy erfolgt zentral vom `develop`-Branch aus einem einzigen Pages-Artefakt
