@@ -718,15 +718,19 @@ describe('Integration Tests: PersonenSuchenComponent', () => {
       ['edit-nationality', person.personalien.staatsangehoerigkeit]
     ];
 
-    expect(spectator.query('[role="dialog"].isy-print-overlay')).toBeTruthy();
-    expect(spectator.query('.isy-print-overlay-mask')).toBeTruthy();
-    expect(spectator.query('.isy-print-form #edit-id')).toBeTruthy();
-    expect(spectator.query('.edit-dialog-actions.isy-print-hide')).toBeTruthy();
-    expect(spectator.queryAll('.edit-dialog-actions p-button')).toHaveLength(2);
+    // Native DOM queries instead of spectator.query(): Spectator walks the whole DebugElement tree
+    // and matches every node per query, which makes this many-query test several times slower.
+    const host = spectator.element;
+
+    expect(host.querySelector('[role="dialog"].isy-print-overlay')).toBeTruthy();
+    expect(host.querySelector('.isy-print-overlay-mask')).toBeTruthy();
+    expect(host.querySelector('.isy-print-form #edit-id')).toBeTruthy();
+    expect(host.querySelector('.edit-dialog-actions.isy-print-hide')).toBeTruthy();
+    expect(host.querySelectorAll('.edit-dialog-actions p-button')).toHaveLength(2);
 
     for (const [fieldId, value] of expectedFields) {
-      expect(spectator.query(`label[for="${fieldId}"]`), `label for ${fieldId}`).toBeTruthy();
-      expect((spectator.query(`#${fieldId}`) as HTMLInputElement).value, fieldId).toBe(value);
+      expect(host.querySelector(`label[for="${fieldId}"]`), `label for ${fieldId}`).toBeTruthy();
+      expect(host.querySelector<HTMLInputElement>(`#${fieldId}`)?.value, fieldId).toBe(value);
     }
   });
 

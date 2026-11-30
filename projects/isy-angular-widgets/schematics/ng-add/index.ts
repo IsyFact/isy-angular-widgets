@@ -827,6 +827,7 @@ export function ngAdd(options: Schema): Rule {
 
     addPackageToPackageJson(tree, '@angular/common', '^22.0.0');
     addPackageToPackageJson(tree, '@angular/core', '^22.0.0');
+    addPackageToPackageJson(tree, '@angular/cdk', '^22.0.0');
     addPackageToPackageJson(tree, 'primeicons', '^7.0.0');
     addPackageToPackageJson(tree, 'primeng', '^21.1.3');
     addPackageToPackageJson(tree, '@primeuix/themes', '^2.0.3');
@@ -859,8 +860,6 @@ export function ngAdd(options: Schema): Rule {
 
     applyStylesToWorkspace(workspace, context, tree, options);
     applyAssetsToWorkspace(workspace, context, tree, options);
-
-    context.addTask(new NodePackageInstallTask());
 
     return tree;
   };
