@@ -30,11 +30,11 @@ Build, Development-Server, Übersetzungsextraktion und Tests verwenden nun die B
 | Ziel                | Builder                          |
 |---------------------|----------------------------------|
 | Bibliothek (Build)  | `@angular/build:ng-packagr`      |
-| Bibliothek (Test)   | `@angular/build:karma`           |
+| Bibliothek (Test)   | `Vitest` (`vitest.config.ts`)    |
 | Anwendung (Build)   | `@angular/build:application`     |
 | Anwendung (Serve)   | `@angular/build:dev-server`      |
 | Anwendung (i18n)    | `@angular/build:extract-i18n`    |
-| Anwendung (Test)    | `@angular/build:karma`           |
+| Anwendung (Test)    | `Vitest` (`vitest.demo.config.ts`) |
 
 **Auswirkung:** Unterstützte Optionen und das Verhalten der Builder können von den bisherigen Devkit-Buildern abweichen. Build-Artefakte, statische Ressourcen und Medien werden unter dem neuen Build-System teilweise anders verarbeitet. Integrationen, die direkt oder indirekt vom bisherigen Devkit-Builder abhängen, müssen überprüft werden.
 
@@ -106,6 +106,7 @@ Angular 22 verwendet für Komponenten standardmäßig `OnPush`. Betroffene Kompo
 ```json
 {
   "peerDependencies": {
+    "@angular/cdk": "^21.1.4 || ^22.0.0",
     "@angular/common": "^21.1.4 || ^22.0.0",
     "@angular/core": "^21.1.4 || ^22.0.0",
     "@primeuix/themes": "^2.0.3",
@@ -119,10 +120,24 @@ Angular 22 verwendet für Komponenten standardmäßig `OnPush`. Betroffene Kompo
 
 Bestehende Angular-21-Consumer müssen **nicht** unmittelbar auf Angular 22 migrieren. Die erweiterte Peer-Dependency bedeutet nicht, dass PrimeNG 21 Angular 22 offiziell unterstützt – die Kompatibilitätsaussage gilt nur für die im Projekt verwendeten und getesteten Komponenten. Die Verwendung der Bibliothek zusammen mit PrimeNG 22 ist nicht Bestandteil dieser Migration.
 
+### Neue Peer-Dependency `@angular/cdk`
+
+`@angular/cdk` ist jetzt als Peer-Dependency deklariert, da die Bibliothek `@angular/cdk/layout` importiert. Weil die Komponenten in einem gemeinsamen Bundle ausgeliefert werden, ist das Paket auch in Anwendungen erforderlich, die den Wizard nicht verwenden; andernfalls meldet der Dev-Server `Failed to resolve import "@angular/cdk/layout"`. Mit `--legacy-peer-deps` installiert `npm` Peer-Dependencies nicht automatisch.
+
+Für Bestandsprojekte gibt es kein `ng update`-Schematic, das `@angular/cdk` nachträgt. In Angular-22-Projekten erfolgt das Update daher in zwei Schritten:
+
+```bash
+ng update @isyfact/isy-angular-widgets --force
+npm install @angular/cdk@^22 --legacy-peer-deps
+```
+
+`--force` ist wegen des Peer-Dependency-Konflikts mit PrimeNG 21 voraussichtlich erforderlich. Die Nachinstallation von `@angular/cdk` ist nur einmalig notwendig.
+
 ### `ng-add`-Schematik
 
-- Die Schematik trägt für `@angular/common` und `@angular/core` die Angular-22-Linie (`^22.0.0`) in Zielprojekte ein; die ergänzten Angular-ESLint-Pakete wurden ebenfalls auf die 22er-Linie angehoben.
+- Die Schematik trägt für `@angular/common`, `@angular/core` und `@angular/cdk` die Angular-22-Linie (`^22.0.0`) in Zielprojekte ein; die ergänzten Angular-ESLint-Pakete wurden ebenfalls auf die 22er-Linie angehoben.
 - In erkannten Angular-22-Projekten überspringt die Schematik den automatischen `npm install`, da dieser wegen der PrimeNG-21-Peer-Dependencies mit `ERESOLVE` fehlschlägt. Stattdessen wird ein Hinweis ausgegeben, dass `npm install --legacy-peer-deps` **manuell** auszuführen ist. Für Angular 21 bleibt das bisherige Verhalten mit automatischem Install erhalten.
+- Ein zusätzlicher, unbedingt registrierter Install-Task am Ende der Schematik wurde entfernt. Er führte in Angular-22-Projekten trotz übersprungenem Install zu `ERESOLVE` und `The Schematic workflow failed.` und registrierte den Install unter Angular 21 doppelt.
 - Das Schematics-Paket wird als CommonJS ausgeliefert (`schematics/package.json` mit `"type": "commonjs"`), da die Library-Bundles als ESM veröffentlicht werden. Ohne diese Trennung schlug `ng generate @isyfact/isy-angular-widgets:ng-add` mit `exports is not defined in ES module scope` fehl.
 
 ### Bugfix im veröffentlichten Bundle
@@ -136,7 +151,33 @@ Die folgenden Punkte betreffen ausschließlich die Weiterentwicklung des Reposit
 - **ESLint:** Die Flat-Config in `eslint.config.js` wurde an die exportierte Paketstruktur von Angular ESLint 22 angepasst. Veraltete Zugriffe auf `angular.configs.recommended.rules` bzw. `angularTemplate.configs.recommended.rules` führten sonst zu `Cannot read properties of undefined (reading 'recommended')`.
 - **Schematics-TSConfig:** `baseUrl` entfernt, `module` und `moduleResolution` auf `node16` gesetzt, um TS6-Deprecation-Fehler im Schematics-Build zu vermeiden.
 - **Extended Diagnostics:** `nullishCoalescingNotNullable` und `optionalChainNotNullable` wurden auf `suppress` gesetzt. Die allgemeine TypeScript-Typprüfung bleibt aktiv; die Suppressions sind nach weiteren Angular-22-Anpassungen erneut zu bewerten.
-- **Karma-Builder:** Bei Testläufen mit `@angular/build:karma` können weiterhin 404-Warnungen für Font-Dateien (`primeicons.woff2`, `LiberationSans-Regular.woff2`) im Web-Server-Log erscheinen. Ursache ist das Zusammenspiel aus CSS-`url()`-Auflösung und dem virtuellen Karma-Dateisystem. Die Tests laufen davon unbeeinflusst erfolgreich durch.
+
+### Vitest-Migration der Bibliothekstests
+
+- Die Unit- und Komponententests der Widget-Bibliothek laufen unter der zentralen Root-Konfiguration `vitest.config.ts`.
+- Der Sanity-Check-Test `vitest-reference.vitest.spec.ts` und die zugehörige Hilfsdatei `vitest-reference.ts` wurden nach erfolgreichem Setup gelöscht — nicht mehr benötigt.
+- Für die gezielte Ausführung der Bibliothek stehen die Skripte `npm run test:lib:vitest`, `npm run test:lib:vitest:run` und `npm run test:lib:vitest:coverage` zur Verfügung.
+- Der Coverage-Bericht wird unter `coverage/isy-angular-widgets-vitest` erzeugt.
+
+### Dokumentierte Ausnahmen in Vitest/jsdom
+
+Ein kleiner Restbestand fachlich browsernaher Tests wurde bewusst nicht in die standardmäßige Vitest-Ausführung übernommen, weil `jsdom` keine belastbare Browser-Layout-Engine bereitstellt und bestimmte Render-/Fokuspfade nicht deterministisch nachstellt. Die Bibliotheks-API bleibt davon unberührt.
+
+- `src/lib/test/components/interactive-elements/` **→ Komponente und Tests vollständig zu TestCafe migriert**
+  Grund: Assertions zu Mindestgrößen, Schriftgrößen und Click-Target-Abmessungen hängen von echtem CSS-Layout und Browser-Rendering ab; `jsdom` liefert hierfür keine verlässlichen Maße.
+  Migriert zu: `src/test/e2e/interactive-elements-accessibility.js`
+  Gelöscht: `src/lib/test/components/interactive-elements/` (Verzeichnis und Komponente) — nicht mehr benötigt nach Migration
+- `src/lib/hauptfenster/hauptfenster.component.spec.ts` **→ Print-Layout-Test zu TestCafe migriert**
+  Grund: die Assertion prüft echtes Viewport- und Media-Query-Layout, das unter `jsdom` nicht realistisch berechnet wird.
+  Migriert zu: `src/test/e2e/hauptfenster-print-layout.js`
+  Verbleibend: 29 Unit-Tests bleiben in Vitest (OK, da keine echte Browser-Rendering notwendig)
+- `src/test/e2e/input-char-picker-host-focus.js` **← Neu: Migriert von input-char-picker-host.component.spec.ts**
+  Grund: Fokusmanagement und Sichtbarkeitsprüfung (`getClientRects()`) funktionieren nicht deterministisch in jsdom.
+  Migrierte Tests:
+  - "should not restore focus when the trigger button is disabled"
+  - "should close the picker after a document click when the trigger element is no longer visible"
+- `src/lib/input-char/components/input-char-picker-host/input-char-picker-host.component.spec.ts`
+  Status: Migriert — Die 2 browsernah-Tests wurden zu TestCafe verschoben. Verbleibend: 12 Unit-Tests bleiben in Vitest (kein echtes Browser-Rendering notwendig)
 
 ## Bekannte Einschränkungen und Risiken
 
